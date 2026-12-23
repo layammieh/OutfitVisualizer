@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Outfit Visualizer</title>
+  <meta name="description" content="Upload your tops and bottoms and see today's outfit on a figure of you.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 11c0-3 4-2 4-5a4 4 0 0 0-8 0M16 11 3 21c-2 2-1 5 2 5h22c3 0 4-3 2-5z' fill='none' stroke='%232b3a8c' stroke-width='3' stroke-linecap='round'/></svg>">
+</head>
+<body>
+  <main id="auth" hidden>
+    <div class="auth-figure" id="auth-figure" aria-hidden="true"></div>
+    <section class="auth-panel">
+      <h1>See the outfit before you put it on</h1>
+      <p>Upload your tops and bottoms, try them on a figure of you, and keep every outfit you wear.</p>
+      <form id="auth-form">
+        <label>Email <input name="email" type="email" autocomplete="email" required></label>
+        <label>Password <input name="password" type="password" minlength="8" required></label>
+        <p class="hint" id="password-hint">At least 8 characters.</p>
+        <p class="error" id="auth-error" role="alert"></p>
+        <button class="primary" id="auth-submit">Create account</button>
+      </form>
+      <button class="link" id="auth-switch" type="button">I already have an account</button>
+      <p class="hint" id="local-note" hidden>Local mode: your account and photos stay in this browser only.</p>
+    </section>
+  </main>
+
+  <div id="app" hidden>
+    <header>
+      <strong>Outfit Visualizer</strong>
+      <span id="who"></span>
+      <button id="sign-out" type="button">Log out</button>
+    </header>
+
+    <div class="layout">
+      <section class="stage" aria-label="Your figure">
+        <div class="mirror" id="mirror"></div>
+        <p class="hint" id="stage-hint"></p>
+        <div class="resize" id="resize" role="group" aria-label="Resize" hidden>
+          <span id="resize-name"></span>
+          <button type="button" data-scale="0.95">Smaller</button>
+          <button type="button" data-scale="1.05">Bigger</button>
+          <button type="button" id="resize-reset">Reset</button>
+          <button type="button" class="primary" id="resize-done">Done</button>
+        </div>
+        <form id="save-form">
+          <label>Wear on <input type="date" name="date" required></label>
+          <label class="grow">Name (optional) <input name="name" maxlength="60" placeholder="Friday dinner"></label>
+          <button class="primary">Save outfit</button>
+        </form>
+      </section>
+
+      <section class="wardrobe" aria-label="Your clothes">
+        <div class="rail-head"><h2>Tops</h2><label class="button">Add top<input class="file" type="file" accept="image/*" data-add="top"></label></div>
+        <ul class="rail" id="rail-top"></ul>
+        <div class="rail-head"><h2>Bottoms</h2><label class="button">Add bottom<input class="file" type="file" accept="image/*" data-add="bottom"></label></div>
+        <ul class="rail" id="rail-bottom"></ul>
+
+        <details id="fit-panel">
+          <summary>Adjust the fit</summary>
+          <div id="fit-controls"></div>
+        </details>
+        <details id="figure-panel">
+          <summary>Change the mannequin</summary>
+          <div id="figure-controls"></div>
+        </details>
+      </section>
+
+      <section class="history" aria-label="Previous outfits">
+        <h2>Previous outfits</h2>
+        <ul id="history"></ul>
+      </section>
+    </div>
+  </div>
+
+  <dialog id="cut-dialog" aria-labelledby="cut-title">
+    <form method="dialog" id="cut-form">
+      <h2 id="cut-title">Add top</h2>
+      <canvas id="cut-canvas"></canvas>
+      <p id="cut-status" role="status"></p>
+      <fieldset class="choice">
+        <legend>What is in the photo?</legend>
+        <label><input type="radio" name="cut-mode" value="flat"> Just the clothes</label>
+        <label><input type="radio" name="cut-mode" value="worn"> Someone wearing them</label>
+      </fieldset>
+      <label>How much to remove <input type="range" id="cut-tolerance" min="0" max="100" value="30"></label>
+      <p class="hint">Something left over? Tap it in the picture to remove it. For photos of someone, facing the camera with arms at their sides works best.</p>
+      <button type="button" class="link" id="cut-undo" disabled>Undo last tap</button>
+      <label>Name <input id="cut-name" maxlength="60" required></label>
+      <p class="error" id="cut-error" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="cut-cancel">Cancel</button>
+        <button type="button" class="primary" id="cut-save">Add to wardrobe</button>
+      </div>
+    </form>
+  </dialog>
+
+  <p id="toast" role="status"></p>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
