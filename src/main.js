@@ -1,11 +1,15 @@
-import '@fontsource-variable/bricolage-grotesque';
+import '@fontsource-variable/afacad-flux';
+import '@fontsource-variable/instrument-sans';
 import './style.css';
+import flatLayUrl from './assets/flat-lay.webp';
 import { openStore, isCloud } from './store/index.js';
 import { loadPhoto, cutOut, cutFromPerson, finishCutOut, facePhoto } from './cutout.js';
 import { findClothes } from './clothes.js';
 import {
-  figureSvg, garmentRect, VIEW, DEFAULT_FIGURE, DEFAULT_FIT, TONES,
+  figureSvg, garmentRect, completeFigure, DEFAULT_FIGURE, DEFAULT_FIT, TONES,
 } from './figure.js';
+import { prepareMannequin, BODY_TYPES, POSES } from './mannequin.js';
+import { FACES, BEARDS, HAIR, HAIR_COLORS, EYE_COLORS } from './looks.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -30,7 +34,7 @@ const emptyState = () => ({
   worn: { top: null, bottom: null }, // garment ids
   fit: { top: { ...DEFAULT_FIT }, bottom: { ...DEFAULT_FIT } },
   tucked: false,
-  selected: null, // the piece being resized: 'top', 'bottom' or null
+  selected: null, // the piece being adjusted: 'top', 'bottom' or null
 });
 
 const garmentById = (id) => state.garments.find((g) => g.id === id) ?? null;
@@ -72,6 +76,22 @@ const flushSaves = () =>
   Promise.all([...pending.values()].map(({ run, timer }) => (clearTimeout(timer), run())));
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushSaves(); });
 
+/* ---------- pages ---------- */
+
+const VIEWS = { home: 'Home Lookbook', closet: 'Closet Gallery', builder: 'Outfit Builder' };
+function showView() {
+  const name = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'home';
+  for (const view of Object.keys(VIEWS)) $(`view-${view}`).hidden = view !== name;
+  for (const link of document.querySelectorAll('header nav a')) {
+    if (link.hash === `#${name}`) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (!$('app').hidden) document.title = `${VIEWS[name]} | Melopip Wardrobe`;
+  scrollTo(0, 0);
+}
+const go = (name) => { if (location.hash === `#${name}`) showView(); else location.hash = name; };
+window.onhashchange = showView;
+
 /* ---------- account ---------- */
 
 let mode = 'signup';
@@ -88,7 +108,7 @@ function setMode(next) {
 function showAuth() {
   $('app').hidden = true;
   $('auth').hidden = false;
-  $('auth-figure').innerHTML = figureSvg({ figure: DEFAULT_FIGURE, label: '' });
+  document.title = 'Melopip Wardrobe';
   $('local-note').hidden = isCloud;
 }
 
@@ -129,12 +149,14 @@ async function enter(user) {
   const [garments, outfits, figure] = await Promise.all([
     store.listGarments(), store.listOutfits(), store.getFigure(),
   ]);
-  state = { ...emptyState(), garments, outfits, figure: { ...DEFAULT_FIGURE, ...figure } };
+  state = { ...emptyState(), garments, outfits, figure: completeFigure(figure) };
+  await prepareMannequin(state.figure);
   $('who').textContent = user.email;
   $('save-form').reset();
   $('save-form').date.value = today();
   $('auth').hidden = true;
   $('app').hidden = false;
+  showView();
   buildFigureControls();
   const planned = outfits.find((o) => o.worn_on === today());
   if (planned) wear(planned);
@@ -157,7 +179,7 @@ function drawFigure() {
     label: esc(wearing ? `Figure wearing ${wearing}` : 'Figure with no clothes chosen yet'),
   });
   $('stage-hint').textContent = wearing
-    ? selected ? 'Drag the yellow dots to resize it, or drag the piece to move it.' : 'Tap a piece to resize or move it.'
+    ? selected ? 'Drag the pink dots to resize it, the round arrow to rotate it, or the piece itself to move it.' : 'Tap a piece to resize, rotate or move it.'
     : state.garments.length ? 'Pick a top and a bottom to try them on.' : 'Add a photo of a top or bottom to start.';
 }
 
@@ -178,6 +200,7 @@ function drawRail(kind) {
 const SCALE = [0.4, 2.5]; // smallest and largest a piece can be made
 const FITS = [
   ['sx', 'Width', ...SCALE, 0.01], ['sy', 'Length', ...SCALE, 0.01],
+  ['r', 'Rotate', -180, 180, 0.5],
   ['dy', 'Up or down', -90, 90, 1], ['dx', 'Left or right', -60, 60, 1],
 ];
 const slider = (attrs, label, min, max, step, value) =>
@@ -201,28 +224,96 @@ function drawFitControls() {
       : '');
 }
 
+const filters = { looks: 'all', closet: 'all' };
+const isPlanned = (o) => o.worn_on >= today();
+const arrow = '<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg>';
+const photoOf = (g) => (g.url ? `<img src="${g.url}" alt="">` : '<span class="missing">Photo unavailable</span>');
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
 function drawHistory() {
-  $('history').innerHTML = state.outfits.length
-    ? state.outfits.map((o) => {
-        const top = garmentById(o.top_id);
-        const bottom = garmentById(o.bottom_id);
-        const pieces = [top, bottom].filter(Boolean).map((g) => g.name).join(', ');
-        const what = `${o.name || 'Outfit'}, ${niceDate(o.worn_on)}`;
-        return `<li>
-          <button type="button" class="past" data-outfit="${o.id}" aria-label="Wear ${esc(what)}">
-            ${figureSvg({ figure: state.figure, top, bottom, topFit: o.top_fit, bottomFit: o.bottom_fit, tucked: o.tucked, label: '' })}
-            <span><b>${esc(niceDate(o.worn_on))}</b>${o.name ? `<span>${esc(o.name)}</span>` : ''}
-            <small>${esc(pieces || 'These clothes were deleted')}</small></span>
-          </button>
-          <button type="button" class="remove" data-forget="${o.id}" aria-label="Delete ${esc(what)}">Delete</button>
-        </li>`;
-      }).join('')
-    : '<li class="empty">Outfits you save show up here, newest first.</li>';
+  const looks = state.outfits.filter((o) => filters.looks === 'all' || isPlanned(o) === (filters.looks === 'planned'));
+  $('stat-outfits').textContent = state.outfits.length;
+  $('stat-planned').textContent = state.outfits.filter((o) => o.worn_on > today()).length;
+  if (!state.outfits.length) {
+    $('history').innerHTML = `<li class="card first">
+      <img src="${flatLayUrl}" alt="" width="900" height="672">
+      <div><h3>Your first look goes here</h3>
+      <p>Put a top and a bottom together in the Outfit Builder and save it. It will show up on this page.</p>
+      <a class="go" href="#builder">Open Outfit Builder ${arrow}</a></div></li>`;
+    return;
+  }
+  $('history').innerHTML = looks.map((o) => {
+    const top = garmentById(o.top_id);
+    const bottom = garmentById(o.bottom_id);
+    const pieces = [top, bottom].filter(Boolean);
+    const date = niceDate(o.worn_on);
+    const what = `${o.name || 'Outfit'}, ${date}`;
+    return `<li class="card">
+      <div class="card-picture">${figureSvg({ figure: state.figure, top, bottom, topFit: o.top_fit, bottomFit: o.bottom_fit, tucked: o.tucked, label: '' })}</div>
+      <div class="card-title">
+        <div><h3>${esc(o.name || 'Outfit')}</h3><small>${count(pieces.length, 'piece')}, ${esc(date)}</small></div>
+        <span class="badge ${isPlanned(o) ? '' : 'grey'}">${o.worn_on === today() ? 'Today' : isPlanned(o) ? 'Planned' : 'Worn'}</span>
+      </div>
+      <p>${esc(pieces.map((g) => g.name).join(' with ') || 'These clothes were deleted.')}</p>
+      <div class="card-actions">
+        <button type="button" class="go" data-outfit="${o.id}" aria-label="Load ${esc(what)} in Outfit Builder">Load in Outfit Builder ${arrow}</button>
+        <button type="button" class="remove" data-forget="${o.id}" aria-label="Delete ${esc(what)}">Delete</button>
+      </div>
+    </li>`;
+  }).join('') || `<li class="empty">No ${filters.looks} looks yet.</li>`;
 }
 
+function drawCloset() {
+  const { garments } = state;
+  const shown = garments.filter((g) => filters.closet === 'all' || g.kind === filters.closet);
+  $('stat-pieces').textContent = garments.length;
+  $('browse').textContent = garments.length ? `Browse ${count(garments.length, 'piece')}` : 'Browse closet';
+  $('closet-count').textContent = garments.length
+    ? `${count(garments.filter((g) => g.kind === 'top').length, 'top')} and ${count(garments.filter((g) => g.kind === 'bottom').length, 'bottom')}.`
+    : 'Nothing here yet.';
+  $('closet-list').innerHTML = shown.map((g) => `<li class="card">
+      <div class="card-picture">${photoOf(g)}</div>
+      <div class="card-title"><h3>${esc(g.name)}</h3><span class="badge ${g.kind === 'top' ? '' : 'grey'}">${g.kind === 'top' ? 'Top' : 'Bottom'}</span></div>
+      <div class="card-actions">
+        <button type="button" class="go" data-try="${g.id}" aria-label="Try on ${esc(g.name)}">Try it on ${arrow}</button>
+        <button type="button" class="remove" data-remove="${g.id}" aria-label="Delete ${esc(g.name)}">Delete</button>
+      </div>
+    </li>`).join('') || `<li class="empty">
+      <p>${filters.closet === 'all' ? 'Add a photo of a top or a bottom to start your closet.' : `No ${filters.closet}s yet.`}</p>
+      <button type="button" class="primary" data-open-add>Add piece</button></li>`;
+  $('recent').hidden = !garments.length;
+  $('recent-list').innerHTML = garments.slice(0, 4).map((g) => `<li>
+      ${photoOf(g)}
+      <div><h3>${esc(g.name)}</h3><small>${g.kind === 'top' ? 'Top' : 'Bottom'}</small></div>
+      <button type="button" class="chip soft" data-try="${g.id}" aria-label="Try on ${esc(g.name)}">Try it on</button>
+    </li>`).join('');
+}
+
+for (const key of ['looks', 'closet']) {
+  const group = $(key === 'looks' ? 'look-filters' : 'closet-filters');
+  group.onclick = ({ target }) => {
+    const value = target.dataset[key];
+    if (!value) return;
+    filters[key] = value;
+    for (const chip of group.children) chip.setAttribute('aria-pressed', chip === target);
+    if (key === 'looks') drawHistory(); else drawCloset();
+  };
+}
+
+const NOTES = [
+  'Keep one piece plain when the other has a pattern.',
+  'A roomy top looks neater over a slim bottom, and the other way round.',
+  'Tuck the top in to make your legs look longer.',
+  'Blush and dove-grey go together, whatever the season.',
+  'Stuck? Pick the bottom first, then find a top for it.',
+  'Plan tomorrow’s outfit tonight and sleep a little longer.',
+  'Wear the piece you have been saving. Today is a good day for it.',
+];
+$('pip-note').textContent = NOTES[new Date().getDay()];
 function drawClothes() {
   drawFigure();
   KINDS.forEach(drawRail);
+  drawCloset();
   drawFitControls();
 }
 function renderAll() {
@@ -263,7 +354,13 @@ $('fit-controls').oninput = ({ target }) => {
     state.tucked = target.checked;
     drawFigure();
   } else if (target.dataset.fit) {
-    changeFit(target.dataset.fit, { [target.dataset.key]: Number(target.value) });
+    const { fit: kind, key } = target.dataset;
+    const patch = { [key]: Number(target.value) };
+    changeFit(kind, key === 'sx' || key === 'sy' ? resized(kind, state.fit[kind], patch) : patch);
+    // Resizing a rotated piece also moves it, so keep the other sliders right.
+    for (const input of $('fit-controls').querySelectorAll(`[data-fit="${kind}"]`)) {
+      if (input !== target) input.value = state.fit[kind][input.dataset.key];
+    }
   }
 };
 $('fit-controls').onclick = ({ target }) => {
@@ -283,6 +380,23 @@ function scaledFit({ sx, sy }, by) {
   return { sx: inRange(sx * k, SCALE), sy: inRange(sy * k, SCALE) };
 }
 
+// Pieces turn around their middle but grow from their top edge. On a rotated
+// piece, a new length has to come with a small move to keep that edge in place.
+function resized(kind, from, size) {
+  if (!from.r) return size;
+  const height = (fit) => garmentRect(kind, garmentById(state.worn[kind]).metrics, state.figure, fit).h;
+  const grow = (height({ ...from, ...size }) - height(from)) / 2;
+  const angle = from.r * Math.PI / 180;
+  return {
+    ...size,
+    dx: inRange(from.dx - grow * Math.sin(angle), [-60, 60]),
+    dy: inRange(from.dy - grow * (1 - Math.cos(angle)), [-90, 90]),
+  };
+}
+
+// Keeps an angle between -180 and 180, in half degrees.
+const angleOf = (degrees) => Math.round((degrees - 360 * Math.round(degrees / 360)) * 2) / 2;
+
 function select(kind) {
   state.selected = kind;
   drawFigure();
@@ -295,33 +409,45 @@ $('mirror').onpointerdown = (e) => {
   if (!target) return select(null);
   e.preventDefault();
   const { kind, handle } = target.dataset;
-  const box = $('mirror').firstElementChild.getBoundingClientRect();
   const from = { ...state.fit[kind] };
   const rect = garmentRect(kind, garmentById(state.worn[kind]).metrics, state.figure, from);
-  const scale = VIEW.h / box.height;
-  // Pieces grow from the middle of the body and down from their top edge.
-  const pin = {
-    x: box.left + box.width / 2 + from.dx / scale,
-    y: box.top + rect.y / scale,
+  const { a: zoom, e: left, f: top } = $('mirror').firstElementChild.getScreenCTM();
+  const scale = 1 / zoom; // drawing units per screen pixel
+  // Pieces turn around their middle, and grow from the middle of their top edge.
+  const angle = from.r * Math.PI / 180;
+  const middle = {
+    x: left + (200 + from.dx) / scale,
+    y: top + (rect.y + rect.h / 2) / scale,
   };
-  drag = { kind, handle, scale, from, pin, x: e.clientX, y: e.clientY };
+  const half = rect.h / 2 / scale;
+  const pin = { x: middle.x + half * Math.sin(angle), y: middle.y - half * Math.cos(angle) };
+  // Where the pointer is from the pin, along the piece's own width and length.
+  const along = ({ clientX, clientY }) => {
+    const x = clientX - pin.x, y = clientY - pin.y;
+    return { x: x * Math.cos(angle) + y * Math.sin(angle), y: y * Math.cos(angle) - x * Math.sin(angle) };
+  };
+  const bearing = ({ clientX, clientY }) => Math.atan2(clientY - middle.y, clientX - middle.x) * 180 / Math.PI;
+  drag = { kind, handle, scale, from, along, start: along(e), bearing, startBearing: bearing(e), x: e.clientX, y: e.clientY };
   $('mirror').setPointerCapture(e.pointerId);
   select(kind);
 };
 $('mirror').onpointermove = (e) => {
   if (!drag) return;
-  const { kind, handle, scale, from, pin } = drag;
-  const ratio = (now, start) => Math.max(0, now) / Math.max(1, start);
-  if (handle?.startsWith('width')) {
-    const side = Math.sign(drag.x - pin.x) || 1;
-    changeFit(kind, { sx: inRange(from.sx * ratio((e.clientX - pin.x) * side, (drag.x - pin.x) * side), SCALE) });
+  const { kind, handle, scale, from, start } = drag;
+  const now = drag.along(e);
+  const ratio = (to, was) => Math.max(0, to) / Math.max(1, was);
+  if (handle === 'rotate') {
+    changeFit(kind, { r: angleOf(from.r + drag.bearing(e) - drag.startBearing) });
+  } else if (handle?.startsWith('width')) {
+    const side = Math.sign(start.x) || 1;
+    changeFit(kind, { sx: inRange(from.sx * ratio(now.x * side, start.x * side), SCALE) });
   } else if (handle === 'length') {
-    changeFit(kind, { sy: inRange(from.sy * ratio(e.clientY - pin.y, drag.y - pin.y), SCALE) });
+    changeFit(kind, resized(kind, from, { sy: inRange(from.sy * ratio(now.y, start.y), SCALE) }));
   } else if (handle) {
-    const far = (x, y) => Math.hypot(x - pin.x, y - pin.y);
-    changeFit(kind, scaledFit(from, far(e.clientX, e.clientY) / Math.max(1, far(drag.x, drag.y))));
+    const far = ({ x, y }) => Math.hypot(x, y);
+    changeFit(kind, resized(kind, from, scaledFit(from, far(now) / Math.max(1, far(start)))));
   } else {
-    const move = (start, by, limit) => Math.round(Math.max(-limit, Math.min(limit, start + by * scale)));
+    const move = (was, by, limit) => Math.round(Math.max(-limit, Math.min(limit, was + by * scale)));
     changeFit(kind, {
       dx: move(from.dx, e.clientX - drag.x, 60),
       dy: move(from.dy, e.clientY - drag.y, 90),
@@ -336,13 +462,24 @@ $('mirror').onpointerup = $('mirror').onpointercancel = () => {
 $('resize').onclick = ({ target }) => {
   const kind = state.selected;
   if (target.id === 'resize-done') return select(null);
-  if (target.dataset.scale) changeFit(kind, scaledFit(state.fit[kind], Number(target.dataset.scale)));
+  const fit = state.fit[kind];
+  if (target.dataset.scale) changeFit(kind, resized(kind, fit, scaledFit(fit, Number(target.dataset.scale))));
+  else if (target.dataset.turn) changeFit(kind, { r: angleOf(fit.r + Number(target.dataset.turn)) });
   else if (target.id === 'resize-reset') changeFit(kind, DEFAULT_FIT);
   else return;
   drawFitControls();
 };
 
-document.querySelector('.wardrobe').addEventListener('click', async ({ target }) => {
+$('app').addEventListener('click', async ({ target }) => {
+  if (target.closest('[data-open-add]')) return $('add-dialog').showModal();
+  const tryId = target.closest('[data-try]')?.dataset.try;
+  if (tryId) {
+    const garment = garmentById(tryId);
+    putOn(garment.kind, garment);
+    state.selected = garment.kind;
+    drawClothes();
+    return go('builder');
+  }
   const wearId = target.closest('[data-wear]')?.dataset.wear;
   if (wearId) {
     const garment = garmentById(wearId);
@@ -398,7 +535,7 @@ $('history').onclick = async ({ target }) => {
   const id = target.closest('[data-outfit]')?.dataset.outfit;
   if (id) {
     wear(state.outfits.find((o) => o.id === id));
-    $('mirror').scrollIntoView({ block: 'nearest' });
+    go('builder');
     return;
   }
   const button = target.closest('[data-forget]');
@@ -412,37 +549,98 @@ $('history').onclick = async ({ target }) => {
 
 /* ---------- the figure ---------- */
 
+const inFeet = (cm) => { const inches = Math.round(cm / 2.54); return `${Math.floor(inches / 12)}′${inches % 12}″`; };
+const UNITS = {
+  height: (cm) => `${cm} cm (${inFeet(cm)})`,
+  weight: (kg) => `${kg} kg (${Math.round(kg * 2.2046)} lb)`,
+};
+
 function buildFigureControls() {
   const f = state.figure;
   const swatches = (key, colors, label) => `
     <fieldset class="swatches"><legend>${label}</legend>
       ${colors.map((c, i) => `<label style="--c:${c}"><input type="radio" name="${key}" value="${c}" aria-label="${label} ${i + 1}" ${f[key] === c ? 'checked' : ''}></label>`).join('')}
+      <label class="custom">Other<input type="color" name="${key}" value="${esc(f[key])}" aria-label="${label}, any color"></label>
     </fieldset>`;
+  const choices = (key, options, label) => `
+    <fieldset class="chips"><legend>${label}</legend>
+      ${Object.entries(options).map(([value, o]) => `<label><input type="radio" name="${key}" value="${value}" ${f[key] === value ? 'checked' : ''}><span>${o.name ?? o}</span></label>`).join('')}
+    </fieldset>`;
+  const measure = (key, label, min, max) =>
+    slider(`name="${key}"`, `${label} <output id="${key}-value">${UNITS[key](f[key])}</output>`, min, max, 1, f[key]);
+  const check = (key, label) =>
+    `<label class="check"><input type="checkbox" name="${key}" ${f[key] ? 'checked' : ''}> ${label}</label>`;
   $('figure-controls').innerHTML = `
-    ${slider('name="build"', 'Body width', 0.85, 1.4, 0.01, f.build)}
-    ${swatches('tone', TONES, 'Mannequin color')}
-    <div class="face">
-      <label class="button">${f.face ? 'Change face photo' : 'Use my face photo'}<input class="file" type="file" accept="image/*" id="face-file"></label>
-      ${f.face ? `<button type="button" class="link" id="face-remove">Remove photo</button>
-        ${slider('name="faceZoom"', 'Face size', 0.8, 4, 0.05, f.faceZoom)}
-        ${slider('name="faceX"', 'Face left or right', -90, 90, 1, f.faceX)}
-        ${slider('name="faceY"', 'Face up or down', -90, 90, 1, f.faceY)}` : ''}
-    </div>`;
+    <section>
+      ${choices('pose', POSES, '<h3>Pose</h3>')}
+      ${check('flip', 'Face the other way')}
+      <p class="hint">Clothes keep their own shape, so sleeves do not follow the arms. Long sleeves cover them.</p>
+    </section>
+    <section><h3>Body</h3>
+      ${measure('height', 'Height', 145, 195)}
+      ${measure('weight', 'Weight', 35, 150)}
+      ${choices('type', BODY_TYPES, 'Body type')}
+      ${check('flat', 'Flat chest')}
+      ${swatches('tone', TONES, 'Skin tone')}
+    </section>
+    <section><h3>Hair</h3>
+      ${choices('hair', HAIR, 'Style')}
+      ${swatches('hairColor', HAIR_COLORS, 'Hair color')}
+    </section>
+    <section><h3>Face</h3>
+      ${f.face ? '<p class="hint">Remove your photo to use a drawn face.</p>' : `
+        ${choices('style', FACES, 'Drawn face')}
+        ${choices('beard', BEARDS, 'Facial hair')}
+        ${swatches('eyes', EYE_COLORS, 'Eye color')}`}
+      <div class="face">
+        <label class="button">${f.face ? 'Change face photo' : 'Use my face photo'}<input class="file" type="file" accept="image/*" id="face-file"></label>
+        ${f.face ? `<button type="button" class="link" id="face-remove">Remove photo</button>
+          ${slider('name="faceZoom"', 'Face size', 0.8, 4, 0.05, f.faceZoom)}
+          ${slider('name="faceX"', 'Face left or right', -90, 90, 1, f.faceX)}
+          ${slider('name="faceY"', 'Face up or down', -90, 90, 1, f.faceY)}` : ''}
+      </div>
+    </section>`;
+}
+
+// Redraws once the mannequin is ready. While one is being drawn, only the
+// newest change waits, so dragging a slider does not build up a queue.
+let redrawing = false, redrawAgain = false;
+async function redrawFigure() {
+  redrawAgain = true;
+  if (redrawing) return;
+  redrawing = true;
+  try {
+    while (redrawAgain) {
+      redrawAgain = false;
+      await prepareMannequin(state.figure);
+      drawFigure();
+    }
+  } catch (err) {
+    toast(`The mannequin was not updated. ${err.message}`);
+  } finally {
+    redrawing = false;
+  }
 }
 
 function changeFigure(patch) {
   state.figure = { ...state.figure, ...patch };
-  drawFigure();
+  redrawFigure();
   const figure = state.figure;
   saveSoon('figure', async () => {
     await store.saveFigure(figure);
+    await prepareMannequin(figure);
     drawHistory();
   });
 }
 
 $('figure-controls').oninput = ({ target }) => {
-  if (!target.name) return;
-  changeFigure({ [target.name]: target.type === 'range' ? Number(target.value) : target.value });
+  const { name, type, value, checked } = target;
+  if (!name) return;
+  changeFigure({ [name]: type === 'range' ? Number(value) : type === 'checkbox' ? checked : value });
+  if (UNITS[name]) $(`${name}-value`).textContent = UNITS[name](Number(value));
+  if (type === 'color') {
+    for (const radio of $('figure-controls').querySelectorAll(`[type=radio][name="${name}"]`)) radio.checked = radio.value === value;
+  }
 };
 $('figure-controls').onchange = async ({ target }) => {
   if (target.id !== 'face-file' || !target.files[0]) return;
@@ -456,7 +654,6 @@ $('figure-controls').onclick = ({ target }) => {
   changeFigure({ face: null });
   buildFigureControls();
 };
-
 /* ---------- adding a garment ---------- */
 
 let cut = null;
@@ -523,6 +720,7 @@ document.querySelectorAll('[data-add]').forEach((input) => {
     const file = input.files[0];
     const kind = input.dataset.add;
     input.value = '';
+    $('add-dialog').close();
     if (!file) return;
     await attempt(null, '', async () => {
       cut = { kind, photo: await loadPhoto(file), taps: [] };
@@ -536,6 +734,7 @@ document.querySelectorAll('[data-add]').forEach((input) => {
     });
   };
 });
+$('add-cancel').onclick = () => $('add-dialog').close();
 $('cut-tolerance').oninput = drawCutSoon;
 $('cut-canvas').onclick = (e) => {
   const box = e.target.getBoundingClientRect();
@@ -573,7 +772,7 @@ $('cut-save').onclick = async () => {
     state.selected = kind;
     drawClothes();
     $('cut-dialog').close();
-    $('mirror').scrollIntoView({ block: 'nearest' });
+    go('builder');
   } catch (err) {
     $('cut-error').textContent = err.message;
   } finally {

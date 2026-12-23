@@ -3,16 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Outfit Visualizer</title>
+  <title>Melopip Wardrobe</title>
+  <meta name="theme-color" content="#ffffff">
   <meta name="description" content="Upload your tops and bottoms and see today's outfit on a figure of you.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 11c0-3 4-2 4-5a4 4 0 0 0-8 0M16 11 3 21c-2 2-1 5 2 5h22c3 0 4-3 2-5z' fill='none' stroke='%232b3a8c' stroke-width='3' stroke-linecap='round'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 11c0-3 4-2 4-5a4 4 0 0 0-8 0M16 11 3 21c-2 2-1 5 2 5h22c3 0 4-3 2-5z' fill='none' stroke='%23a72866' stroke-width='3' stroke-linecap='round'/></svg>">
 </head>
 <body>
+  <svg hidden>
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M7 5C7 3.5 8.2 2.5 9.4 3.2L11 4.2C11.6 4.6 12.4 4.6 13 4.2L14.6 3.2C15.8 2.5 17 3.5 17 5V9.5C19 10.6 20 12.5 20 14.5C20 17.8 16.4 20 12 20C7.6 20 4 17.8 4 14.5C4 12.5 5 10.6 7 9.5V5Z"/><path d="M15.5 7.5C16.8 6.8 18.2 7.4 18.4 8.6C18.6 9.8 17.4 10.5 16.2 9.8"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M10 5l1.7 4.3L16 11l-4.3 1.7L10 17l-1.7-4.3L4 11l4.3-1.7zM18 3v4M16 5h4M18 16v4M16 18h4"/></symbol>
+    <symbol id="i-closet" viewBox="0 0 24 24"><path d="M9.5 7a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.4v.8L3.4 17c-.9.6-.5 2 .6 2h16c1.1 0 1.5-1.4.6-2L12 11.5"/></symbol>
+    <symbol id="i-builder" viewBox="0 0 24 24"><path d="M9 4L4 6.5 5.5 11 8 10.2V20h8v-9.8l2.5.8L20 6.5 15 4a3 3 0 0 1-6 0z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  </svg>
+
   <main id="auth" hidden>
-    <div class="auth-figure" id="auth-figure" aria-hidden="true"></div>
+    <div class="auth-picture"><img src="/src/assets/boutique.webp" alt="" width="886" height="665"></div>
     <section class="auth-panel">
+      <p class="brand"><span class="logo"><svg class="icon"><use href="#i-logo"/></svg></span><span><b>Melopip</b><small>Wardrobe Studio</small></span></p>
       <h1>See the outfit before you put it on</h1>
-      <p>Upload your tops and bottoms, try them on a figure of you, and keep every outfit you wear.</p>
+      <p class="lead">Upload your tops and bottoms, try them on a figure of you, and keep every outfit you wear.</p>
       <form id="auth-form">
         <label>Email <input name="email" type="email" autocomplete="email" required></label>
         <label>Password <input name="password" type="password" minlength="8" required></label>
@@ -27,52 +38,134 @@
 
   <div id="app" hidden>
     <header>
-      <strong>Outfit Visualizer</strong>
-      <span id="who"></span>
-      <button id="sign-out" type="button">Log out</button>
+      <div class="bar">
+        <a class="brand" href="#home"><span class="logo"><svg class="icon"><use href="#i-logo"/></svg></span><span><b>Melopip</b><small>Wardrobe Studio</small></span></a>
+        <nav aria-label="Pages">
+          <a href="#home"><svg class="icon"><use href="#i-home"/></svg><span>Home<span class="wide"> Lookbook</span></span></a>
+          <a href="#closet"><svg class="icon"><use href="#i-closet"/></svg><span>Closet<span class="wide"> Gallery</span></span></a>
+          <a href="#builder"><svg class="icon"><use href="#i-builder"/></svg><span><span class="wide">Outfit </span>Builder</span></a>
+        </nav>
+        <button type="button" class="primary" data-open-add><svg class="icon"><use href="#i-plus"/></svg>Add piece</button>
+      </div>
     </header>
 
-    <div class="layout">
-      <section class="stage" aria-label="Your figure">
-        <div class="mirror" id="mirror"></div>
-        <p class="hint" id="stage-hint"></p>
-        <div class="resize" id="resize" role="group" aria-label="Resize" hidden>
-          <span id="resize-name"></span>
-          <button type="button" data-scale="0.95">Smaller</button>
-          <button type="button" data-scale="1.05">Bigger</button>
-          <button type="button" id="resize-reset">Reset</button>
-          <button type="button" class="primary" id="resize-done">Done</button>
+    <main class="view" id="view-home">
+      <section class="hero panel">
+        <div class="hero-text">
+          <p class="tag"><i></i>Melody &amp; Pip</p>
+          <h1>Your blush &amp; dove-grey closet, styled with zero clutter.</h1>
+          <p class="lead">Try your own tops and bottoms on a figure of you, mix and match in seconds, and keep every outfit you wear.</p>
+          <div class="row">
+            <a class="button primary" href="#builder">Open Outfit Builder</a>
+            <a class="button" href="#closet" id="browse">Browse closet</a>
+          </div>
+          <dl class="stats">
+            <div><dd id="stat-pieces">0</dd><dt>Owned pieces</dt></div>
+            <div><dd id="stat-outfits">0</dd><dt>Saved outfits</dt></div>
+            <div><dd id="stat-planned">0</dd><dt>Planned ahead</dt></div>
+          </dl>
         </div>
-        <form id="save-form">
-          <label>Wear on <input type="date" name="date" required></label>
-          <label class="grow">Name (optional) <input name="name" maxlength="60" placeholder="Friday dinner"></label>
-          <button class="primary">Save outfit</button>
-        </form>
+        <div class="hero-side">
+          <img class="hero-picture" src="/src/assets/boutique.webp" alt="A bunny in a pink hood and a grey hamster beside a clothes rack" width="886" height="665">
+          <div class="note">
+            <img src="/src/assets/pip.webp" alt="" width="48" height="48">
+            <div><b>Pip’s daily styling note</b><p id="pip-note"></p></div>
+          </div>
+        </div>
       </section>
 
-      <section class="wardrobe" aria-label="Your clothes">
-        <div class="rail-head"><h2>Tops</h2><label class="button">Add top<input class="file" type="file" accept="image/*" data-add="top"></label></div>
-        <ul class="rail" id="rail-top"></ul>
-        <div class="rail-head"><h2>Bottoms</h2><label class="button">Add bottom<input class="file" type="file" accept="image/*" data-add="bottom"></label></div>
-        <ul class="rail" id="rail-bottom"></ul>
-
-        <details id="fit-panel">
-          <summary>Adjust the fit</summary>
-          <div id="fit-controls"></div>
-        </details>
-        <details id="figure-panel">
-          <summary>Change the mannequin</summary>
-          <div id="figure-controls"></div>
-        </details>
+      <section aria-labelledby="lookbook-title">
+        <div class="section-head">
+          <div><h2 id="lookbook-title">Your lookbook</h2><p>Outfits you saved, newest first.</p></div>
+          <div class="row" id="look-filters" role="group" aria-label="Show">
+            <button type="button" class="chip" data-looks="all" aria-pressed="true">All looks</button>
+            <button type="button" class="chip" data-looks="planned" aria-pressed="false">Planned</button>
+            <button type="button" class="chip" data-looks="worn" aria-pressed="false">Worn</button>
+          </div>
+        </div>
+        <ul class="cards" id="history"></ul>
       </section>
 
-      <section class="history" aria-label="Previous outfits">
-        <h2>Previous outfits</h2>
-        <ul id="history"></ul>
+      <section class="panel blush" id="recent" aria-labelledby="recent-title">
+        <div class="section-head">
+          <div><h2 class="small" id="recent-title">New in your closet</h2><p>The latest pieces you added.</p></div>
+          <a class="chip" href="#closet">View all pieces</a>
+        </div>
+        <ul class="recent" id="recent-list"></ul>
       </section>
-    </div>
+    </main>
+
+    <main class="view" id="view-closet" hidden>
+      <section aria-labelledby="closet-title">
+        <div class="section-head">
+          <div><h1 class="page" id="closet-title">Closet Gallery</h1><p id="closet-count"></p></div>
+          <div class="row" id="closet-filters" role="group" aria-label="Show">
+            <button type="button" class="chip" data-closet="all" aria-pressed="true">All pieces</button>
+            <button type="button" class="chip" data-closet="top" aria-pressed="false">Tops</button>
+            <button type="button" class="chip" data-closet="bottom" aria-pressed="false">Bottoms</button>
+          </div>
+        </div>
+        <ul class="cards pieces" id="closet-list"></ul>
+      </section>
+    </main>
+
+    <main class="view" id="view-builder" hidden>
+      <div class="section-head"><div><h1 class="page">Outfit Builder</h1><p>Pick a top and a bottom, adjust the fit, then save the look.</p></div></div>
+      <div class="layout">
+        <section class="stage panel" aria-label="Your figure">
+          <div class="mirror" id="mirror"></div>
+          <p class="hint" id="stage-hint"></p>
+          <div class="resize" id="resize" role="group" aria-label="Resize and rotate" hidden>
+            <span id="resize-name"></span>
+            <button type="button" data-scale="0.95">Smaller</button>
+            <button type="button" data-scale="1.05">Bigger</button>
+            <button type="button" data-turn="-1">Tilt left</button>
+            <button type="button" data-turn="1">Tilt right</button>
+            <button type="button" id="resize-reset">Reset</button>
+            <button type="button" class="primary" id="resize-done">Done</button>
+          </div>
+          <form id="save-form">
+            <label>Wear on <input type="date" name="date" required></label>
+            <label class="grow">Name (optional) <input name="name" maxlength="60" placeholder="Friday dinner"></label>
+            <button class="primary">Save outfit</button>
+          </form>
+        </section>
+
+        <section class="wardrobe panel" aria-label="Your clothes">
+          <div class="rail-head"><h2 class="small">Tops</h2><label class="button chip">Add top<input class="file" type="file" accept="image/*" data-add="top"></label></div>
+          <ul class="rail" id="rail-top"></ul>
+          <div class="rail-head"><h2 class="small">Bottoms</h2><label class="button chip">Add bottom<input class="file" type="file" accept="image/*" data-add="bottom"></label></div>
+          <ul class="rail" id="rail-bottom"></ul>
+
+          <details id="fit-panel">
+            <summary>Adjust the fit</summary>
+            <div id="fit-controls"></div>
+          </details>
+          <details id="figure-panel">
+            <summary>Change the mannequin</summary>
+            <div id="figure-controls"></div>
+          </details>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <div class="bar">
+        <p>Melopip Wardrobe. Signed in as <span id="who"></span></p>
+        <button id="sign-out" type="button" class="link">Log out</button>
+      </div>
+    </footer>
   </div>
 
+  <dialog id="add-dialog" aria-labelledby="add-title">
+    <h2 id="add-title">Add a piece</h2>
+    <p>What is in the photo?</p>
+    <div class="row">
+      <label class="button primary">A top<input class="file" type="file" accept="image/*" data-add="top"></label>
+      <label class="button primary">A bottom<input class="file" type="file" accept="image/*" data-add="bottom"></label>
+      <button type="button" id="add-cancel">Cancel</button>
+    </div>
+  </dialog>
   <dialog id="cut-dialog" aria-labelledby="cut-title">
     <form method="dialog" id="cut-form">
       <h2 id="cut-title">Add top</h2>
