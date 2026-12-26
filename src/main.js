@@ -389,9 +389,6 @@ function drawCloset() {
   const shown = garments.filter((g) => filters.closet === 'all' || g.kind === filters.closet);
   $('stat-pieces').textContent = garments.length;
   $('browse').textContent = garments.length ? `Browse ${count(garments.length, 'piece')}` : 'Browse closet';
-  $('closet-count').textContent = garments.length
-    ? `${count(garments.filter((g) => g.kind === 'top').length, 'top')} and ${count(garments.filter((g) => g.kind === 'bottom').length, 'bottom')}.`
-    : 'Nothing here yet.';
   $('closet-list').innerHTML = shown.map((g) => `<li class="card">
       <div class="card-picture">${photoOf(g)}</div>
       <div class="card-title"><h3>${esc(g.name)}</h3><span class="badge ${g.kind === 'top' ? '' : 'grey'}">${g.kind === 'top' ? 'Top' : 'Bottom'}</span></div>

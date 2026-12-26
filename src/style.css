@@ -14,12 +14,14 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+/* Page titles kept for screen readers only. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 body { margin: 0; }
 h1, h2, h3, p, ul, dl, dd { margin: 0; }
 ul { padding: 0; list-style: none; }
 h1, h2, h3 { font-family: var(--title); text-wrap: balance; overflow-wrap: anywhere; }
 h1 { font-size: clamp(2rem, 4.2vw, 3rem); line-height: 1.12; font-weight: 700; letter-spacing: -.01em; }
-h1.page, h2 { font-size: clamp(1.625rem, 3vw, 2.125rem); line-height: 1.18; font-weight: 700; letter-spacing: -.01em; }
+h2 { font-size: clamp(1.625rem, 3vw, 2.125rem); line-height: 1.18; font-weight: 700; letter-spacing: -.01em; }
 h2.small { font-size: 1.5rem; font-weight: 600; }
 h3 { font-size: 1.25rem; line-height: 1.3; font-weight: 600; }
 small { font-size: .8rem; color: var(--soft); }
@@ -163,7 +165,6 @@ html:has(#app:not([hidden])) { overflow-y: scroll; }
 .note .logo { background: var(--rose); }
 
 .section-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1.5rem; }
-#view-builder .section-head { margin: 0; }
 .section-head p { color: var(--soft); font-size: .9rem; margin-top: .25rem; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 1.5rem; }
 .cards.pieces { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
