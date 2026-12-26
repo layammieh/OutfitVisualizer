@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Melopip Wardrobe</title>
-  <meta name="theme-color" content="#ffffff">
+  <title>Melommy Wardrobe</title>
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="Upload your tops and bottoms and see today's outfit on a figure of you.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 11c0-3 4-2 4-5a4 4 0 0 0-8 0M16 11 3 21c-2 2-1 5 2 5h22c3 0 4-3 2-5z' fill='none' stroke='%23a72866' stroke-width='3' stroke-linecap='round'/></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 11c0-3 4-2 4-5a4 4 0 0 0-8 0M16 11 3 21c-2 2-1 5 2 5h22c3 0 4-3 2-5z' fill='none' stroke='%23c92a64' stroke-width='3' stroke-linecap='round'/></svg>">
 </head>
 <body>
   <svg hidden>
-    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M7 5C7 3.5 8.2 2.5 9.4 3.2L11 4.2C11.6 4.6 12.4 4.6 13 4.2L14.6 3.2C15.8 2.5 17 3.5 17 5V9.5C19 10.6 20 12.5 20 14.5C20 17.8 16.4 20 12 20C7.6 20 4 17.8 4 14.5C4 12.5 5 10.6 7 9.5V5Z"/><path d="M15.5 7.5C16.8 6.8 18.2 7.4 18.4 8.6C18.6 9.8 17.4 10.5 16.2 9.8"/></symbol>
+    <symbol id="i-logo" viewBox="0 0 24 24"><path d="M9.5 6.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.4v.8L3.4 16.5c-.9.6-.5 2 .6 2h16c1.1 0 1.5-1.4.6-2L12 11"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M10 5l1.7 4.3L16 11l-4.3 1.7L10 17l-1.7-4.3L4 11l4.3-1.7zM18 3v4M16 5h4M18 16v4M16 18h4"/></symbol>
     <symbol id="i-closet" viewBox="0 0 24 24"><path d="M9.5 7a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.4v.8L3.4 17c-.9.6-.5 2 .6 2h16c1.1 0 1.5-1.4.6-2L12 11.5"/></symbol>
     <symbol id="i-builder" viewBox="0 0 24 24"><path d="M9 4L4 6.5 5.5 11 8 10.2V20h8v-9.8l2.5.8L20 6.5 15 4a3 3 0 0 1-6 0z"/></symbol>
@@ -19,9 +19,11 @@
   </svg>
 
   <main id="auth" hidden>
-    <div class="auth-picture"><img src="/src/assets/boutique.webp" alt="" width="886" height="665"></div>
+    <div class="auth-picture">
+      <p class="brand"><span class="logo"><svg class="icon"><use href="#i-logo"/></svg></span><span><b>Melommy</b><small>Wardrobe Studio</small></span></p>
+      <picture><source media="(prefers-reduced-motion: reduce)" srcset="/src/assets/anime-clothes-still.webp"><img src="/src/assets/anime-clothes.gif" alt="" width="400" height="296"></picture>
+    </div>
     <section class="auth-panel">
-      <p class="brand"><span class="logo"><svg class="icon"><use href="#i-logo"/></svg></span><span><b>Melopip</b><small>Wardrobe Studio</small></span></p>
       <h1>See the outfit before you put it on</h1>
       <p class="lead">Upload your tops and bottoms, try them on a figure of you, and keep every outfit you wear.</p>
       <form id="auth-form">
@@ -39,7 +41,7 @@
   <div id="app" hidden>
     <header>
       <div class="bar">
-        <a class="brand" href="#home"><span class="logo"><svg class="icon"><use href="#i-logo"/></svg></span><span><b>Melopip</b><small>Wardrobe Studio</small></span></a>
+        <a class="brand" href="#home"><span class="logo"><svg class="icon"><use href="#i-logo"/></svg></span><span><b>Melommy</b><small>Wardrobe Studio</small></span></a>
         <nav aria-label="Pages">
           <a href="#home"><svg class="icon"><use href="#i-home"/></svg><span>Home<span class="wide"> Lookbook</span></span></a>
           <a href="#closet"><svg class="icon"><use href="#i-closet"/></svg><span>Closet<span class="wide"> Gallery</span></span></a>
@@ -52,8 +54,7 @@
     <main class="view" id="view-home">
       <section class="hero panel">
         <div class="hero-text">
-          <p class="tag"><i></i>Melody &amp; Pip</p>
-          <h1>Your blush &amp; dove-grey closet, styled with zero clutter.</h1>
+          <h1>Your whole closet, tried on before you get dressed.</h1>
           <p class="lead">Try your own tops and bottoms on a figure of you, mix and match in seconds, and keep every outfit you wear.</p>
           <div class="row">
             <a class="button primary" href="#builder">Open Outfit Builder</a>
@@ -66,10 +67,10 @@
           </dl>
         </div>
         <div class="hero-side">
-          <img class="hero-picture" src="/src/assets/boutique.webp" alt="A bunny in a pink hood and a grey hamster beside a clothes rack" width="886" height="665">
+          <picture><source media="(prefers-reduced-motion: reduce)" srcset="/src/assets/anime-clothes-still.webp"><img class="hero-picture" src="/src/assets/anime-clothes.gif" alt="A hand moving along a rack of colorful clothes" width="400" height="296"></picture>
           <div class="note">
-            <img src="/src/assets/pip.webp" alt="" width="48" height="48">
-            <div><b>Pip’s daily styling note</b><p id="pip-note"></p></div>
+            <span class="logo"><svg class="icon" aria-hidden="true"><use href="#i-closet"/></svg></span>
+            <div><b>Today’s styling note</b><p id="style-note"></p></div>
           </div>
         </div>
       </section>
@@ -86,7 +87,7 @@
         <ul class="cards" id="history"></ul>
       </section>
 
-      <section class="panel blush" id="recent" aria-labelledby="recent-title">
+      <section class="panel tint" id="recent" aria-labelledby="recent-title">
         <div class="section-head">
           <div><h2 class="small" id="recent-title">New in your closet</h2><p>The latest pieces you added.</p></div>
           <a class="chip" href="#closet">View all pieces</a>
@@ -151,7 +152,7 @@
 
     <footer>
       <div class="bar">
-        <p>Melopip Wardrobe. Signed in as <span id="who"></span></p>
+        <p>Melommy Wardrobe. Signed in as <span id="who"></span></p>
         <button id="sign-out" type="button" class="link">Log out</button>
       </div>
     </footer>

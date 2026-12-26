@@ -98,13 +98,13 @@ function resizeFrame(item, kind, figure, fit) {
   const midX = x + w / 2, turnY = y - 46;
   const handle = (name, cx, cy) => `<g class="handle" data-kind="${kind}" data-handle="${name}">
     <circle cx="${cx}" cy="${cy}" r="24" fill="transparent"/>
-    <circle cx="${cx}" cy="${cy}" r="9" fill="#ea5f9c" stroke="#fff" stroke-width="2.5"/></g>`;
-  return `<g transform="${turn(rect, fit)}"><path class="frame" d="M${midX} ${y}V${turnY}" stroke="#a72866" stroke-width="2"/>
-    <rect class="frame" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#a72866" stroke-width="2" stroke-dasharray="7 5"/>
+    <circle cx="${cx}" cy="${cy}" r="9" fill="#c92a64" stroke="#fff" stroke-width="2.5"/></g>`;
+  return `<g transform="${turn(rect, fit)}"><path class="frame" d="M${midX} ${y}V${turnY}" stroke="#17121c" stroke-width="2"/>
+    <rect class="frame" x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#17121c" stroke-width="2" stroke-dasharray="7 5"/>
     ${handle('width-left', x, y + h / 2)}${handle('width-right', x + w, y + h / 2)}${handle('length', x + w / 2, y + h)}
     ${handle('size-left', x, y + h)}${handle('size-right', x + w, y + h)}
     <g class="handle" data-kind="${kind}" data-handle="rotate" transform="translate(${midX} ${turnY})">
-      <circle r="24" fill="transparent"/><circle r="13" fill="#a72866" stroke="#fff" stroke-width="2"/>
+      <circle r="24" fill="transparent"/><circle r="13" fill="#17121c" stroke="#fff" stroke-width="2"/>
       <path d="M5.5 -3.5A6.5 6.5 0 1 0 6.5 1M6.5 -7.5V-2.8H1.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
     </g></g>`;
 }

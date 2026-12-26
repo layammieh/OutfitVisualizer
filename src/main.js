@@ -86,7 +86,7 @@ function showView() {
     if (link.hash === `#${name}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (!$('app').hidden) document.title = `${VIEWS[name]} | Melopip Wardrobe`;
+  if (!$('app').hidden) document.title = `${VIEWS[name]} | Melommy Wardrobe`;
   scrollTo(0, 0);
 }
 const go = (name) => { if (location.hash === `#${name}`) showView(); else location.hash = name; };
@@ -108,7 +108,7 @@ function setMode(next) {
 function showAuth() {
   $('app').hidden = true;
   $('auth').hidden = false;
-  document.title = 'Melopip Wardrobe';
+  document.title = 'Melommy Wardrobe';
   $('local-note').hidden = isCloud;
 }
 
@@ -304,12 +304,12 @@ const NOTES = [
   'Keep one piece plain when the other has a pattern.',
   'A roomy top looks neater over a slim bottom, and the other way round.',
   'Tuck the top in to make your legs look longer.',
-  'Blush and dove-grey go together, whatever the season.',
+  'Pink and teal go together, whatever the season.',
   'Stuck? Pick the bottom first, then find a top for it.',
   'Plan tomorrow’s outfit tonight and sleep a little longer.',
   'Wear the piece you have been saving. Today is a good day for it.',
 ];
-$('pip-note').textContent = NOTES[new Date().getDay()];
+$('style-note').textContent = NOTES[new Date().getDay()];
 function drawClothes() {
   drawFigure();
   KINDS.forEach(drawRail);
