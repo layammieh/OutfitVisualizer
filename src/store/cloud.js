@@ -70,6 +70,7 @@ export function createCloudStore(url, key) {
       }
     },
     saveFit: (id, fit) => run(db.from('garments').update({ fit }).eq('id', id)),
+    renameGarment: (id, name) => run(db.from('garments').update({ name }).eq('id', id)),
     async deleteGarment(garment) {
       await run(db.from('garments').delete().eq('id', garment.id));
       await files.remove([garment.image_path]);

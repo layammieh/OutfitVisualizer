@@ -39,6 +39,12 @@ export async function createLocalStore() {
   const get = (name, id) => wrap(table(name).get(id));
   const put = (name, row) => wrap(table(name, 'readwrite').put(row));
   const remove = (name, id) => wrap(table(name, 'readwrite').delete(id));
+  // One transaction, so two changes to the same row cannot undo each other.
+  const change = async (name, id, patch) => {
+    const rows = table(name, 'readwrite');
+    const row = await wrap(rows.get(id));
+    if (row) await wrap(rows.put({ ...row, ...patch }));
+  };
   const mine = (name) => wrap(table(name).index('user_id').getAll(user.id));
   const stamp = () => ({
     id: crypto.randomUUID(), user_id: user.id, created_at: new Date().toISOString(),
@@ -87,10 +93,8 @@ export async function createLocalStore() {
       await put('garments', row);
       return withUrl(row);
     },
-    async saveFit(id, fit) {
-      const row = await get('garments', id);
-      if (row) await put('garments', { ...row, fit });
-    },
+    saveFit: (id, fit) => change('garments', id, { fit }),
+    renameGarment: (id, name) => change('garments', id, { name }),
     async deleteGarment({ id }) {
       for (const o of await mine('outfits')) {
         if (o.top_id !== id && o.bottom_id !== id) continue;

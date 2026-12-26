@@ -4,11 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Melommy Wardrobe</title>
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#4a4448">
   <meta name="description" content="Upload your tops and bottoms and see today's outfit on a figure of you.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M16 11c0-3 4-2 4-5a4 4 0 0 0-8 0M16 11 3 21c-2 2-1 5 2 5h22c3 0 4-3 2-5z' fill='none' stroke='%23c92a64' stroke-width='3' stroke-linecap='round'/></svg>">
+  <style>
+    /* The opening screen, see src/intro.js. */
+    #intro { position: fixed; inset: 0; z-index: 100; overflow: hidden; animation: intro-gone 0s 12s forwards; }
+    #intro .curtain { position: absolute; inset: 0; background: #f4bfd3; color: #f4bfd3; transition: transform 1s cubic-bezier(.76, 0, .24, 1); }
+    #intro .trail { background: #000; color: #000; transition-delay: .12s; }
+    #intro svg { position: absolute; left: 0; top: calc(100% - 1px); width: 100%; height: 18vh; fill: currentColor; }
+    #intro p { position: absolute; margin: 0; color: #000; font-family: 'Afacad Flux Variable', system-ui, sans-serif; font-weight: 700; }
+    #intro .name { inset: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(4rem, 17vw, 13rem); line-height: 1.3; letter-spacing: -.03em; }
+    #intro .name b { display: flex; overflow: hidden; padding: 0 .06em; }
+    #intro .name span { transform: translateY(110%); transition: transform .7s cubic-bezier(.2, .8, .2, 1) calc(var(--i) * 45ms); }
+    #intro .count { right: max(5vw, 1.25rem); bottom: max(4vh, 1rem); font-size: clamp(2rem, 6vw, 4rem); line-height: 1; font-variant-numeric: tabular-nums; transition: opacity .3s; }
+    #intro.in .name span { transform: none; }
+    #intro.out { pointer-events: none; }
+    #intro.out .name span { transform: translateY(-110%); transition-duration: .45s; transition-timing-function: ease-in; transition-delay: calc(var(--i) * 25ms); }
+    #intro.out .count { opacity: 0; }
+    #intro.out .curtain { transform: translateY(calc(-100% - 19vh)); transition-delay: .3s; }
+    #intro.out .trail { transition-delay: .42s; }
+    /* Never leaves anyone stuck if the app fails to start. */
+    @keyframes intro-gone { to { visibility: hidden; } }
+  </style>
+  <noscript><style>#intro { display: none; }</style></noscript>
 </head>
 <body>
+  <div id="intro" role="status" aria-label="Loading Melommy">
+    <div class="curtain trail"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100Q50 200 0 0Z"/></svg></div>
+    <div class="curtain">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 0H100Q50 200 0 0Z"/></svg>
+      <p class="name" aria-hidden="true"><b><span style="--i:0">M</span><span style="--i:1">e</span><span style="--i:2">l</span><span style="--i:3">o</span><span style="--i:4">m</span><span style="--i:5">m</span><span style="--i:6">y</span></b></p>
+      <p class="count" aria-hidden="true">0%</p>
+    </div>
+  </div>
   <svg hidden>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M9.5 6.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.4v.8L3.4 16.5c-.9.6-.5 2 .6 2h16c1.1 0 1.5-1.4.6-2L12 11"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M10 5l1.7 4.3L16 11l-4.3 1.7L10 17l-1.7-4.3L4 11l4.3-1.7zM18 3v4M16 5h4M18 16v4M16 18h4"/></symbol>
@@ -20,15 +49,21 @@
 
   <main id="auth" hidden>
     <div class="auth-picture">
-      <p class="brand"><span class="logo"><svg class="icon"><use href="#i-logo"/></svg></span><span><b>Melommy</b><small>Wardrobe Studio</small></span></p>
-      <picture><source media="(prefers-reduced-motion: reduce)" srcset="/src/assets/anime-clothes-still.webp"><img src="/src/assets/anime-clothes.gif" alt="" width="400" height="296"></picture>
+      <div class="wordmark" role="img" aria-label="Melommy Wardrobe Studio"><b><span style="--i:0">M</span><span style="--i:1">e</span><span style="--i:2">l</span><span style="--i:3">o</span><span style="--i:4">m</span><span style="--i:5">m</span><span style="--i:6">y</span></b><small>Wardrobe Studio</small></div>
+      <svg class="drape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0Q50 132 100 0V34Q50 166 0 34Z"/></svg>
+      <img src="/src/assets/clothes-rack.svg" alt="" width="452" height="272">
     </div>
     <section class="auth-panel">
       <h1>See the outfit before you put it on</h1>
       <p class="lead">Upload your tops and bottoms, try them on a figure of you, and keep every outfit you wear.</p>
-      <form id="auth-form">
-        <label>Email <input name="email" type="email" autocomplete="email" required></label>
-        <label>Password <input name="password" type="password" minlength="8" required></label>
+      <form id="auth-form" novalidate>
+        <label>Email <input name="email" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="email-error" required></label>
+        <p class="field-error" id="email-error"></p>
+        <div class="peek">
+          <label>Password <input name="password" type="password" aria-describedby="password-error password-hint" required></label>
+          <button type="button" id="password-show" aria-pressed="false" aria-label="Show password">Show</button>
+        </div>
+        <p class="field-error" id="password-error"></p>
         <p class="hint" id="password-hint">At least 8 characters.</p>
         <p class="error" id="auth-error" role="alert"></p>
         <button class="primary" id="auth-submit">Create account</button>
@@ -44,8 +79,8 @@
         <a class="brand" href="#home"><span class="logo"><svg class="icon"><use href="#i-logo"/></svg></span><span><b>Melommy</b><small>Wardrobe Studio</small></span></a>
         <nav aria-label="Pages">
           <a href="#home"><svg class="icon"><use href="#i-home"/></svg><span>Home<span class="wide"> Lookbook</span></span></a>
-          <a href="#closet"><svg class="icon"><use href="#i-closet"/></svg><span>Closet<span class="wide"> Gallery</span></span></a>
           <a href="#builder"><svg class="icon"><use href="#i-builder"/></svg><span><span class="wide">Outfit </span>Builder</span></a>
+          <a href="#closet"><svg class="icon"><use href="#i-closet"/></svg><span>Closet<span class="wide"> Gallery</span></span></a>
         </nav>
         <button type="button" class="primary" data-open-add><svg class="icon"><use href="#i-plus"/></svg>Add piece</button>
       </div>
@@ -67,7 +102,7 @@
           </dl>
         </div>
         <div class="hero-side">
-          <picture><source media="(prefers-reduced-motion: reduce)" srcset="/src/assets/anime-clothes-still.webp"><img class="hero-picture" src="/src/assets/anime-clothes.gif" alt="A hand moving along a rack of colorful clothes" width="400" height="296"></picture>
+          <img class="hero-picture" src="/src/assets/clothes-rack.svg" alt="Clothes swinging on a rail" width="452" height="272">
           <div class="note">
             <span class="logo"><svg class="icon" aria-hidden="true"><use href="#i-closet"/></svg></span>
             <div><b>Today’s styling note</b><p id="style-note"></p></div>
@@ -125,10 +160,11 @@
             <button type="button" id="resize-reset">Reset</button>
             <button type="button" class="primary" id="resize-done">Done</button>
           </div>
-          <form id="save-form">
-            <label>Wear on <input type="date" name="date" required></label>
+          <form id="save-form" novalidate>
+            <label>Wear on <input type="date" name="date" aria-describedby="date-error" required></label>
             <label class="grow">Name (optional) <input name="name" maxlength="60" placeholder="Friday dinner"></label>
             <button class="primary">Save outfit</button>
+            <p class="field-error" id="date-error"></p>
           </form>
         </section>
 
@@ -168,7 +204,7 @@
     </div>
   </dialog>
   <dialog id="cut-dialog" aria-labelledby="cut-title">
-    <form method="dialog" id="cut-form">
+    <form method="dialog" id="cut-form" novalidate>
       <h2 id="cut-title">Add top</h2>
       <canvas id="cut-canvas"></canvas>
       <p id="cut-status" role="status"></p>
@@ -180,11 +216,35 @@
       <label>How much to remove <input type="range" id="cut-tolerance" min="0" max="100" value="30"></label>
       <p class="hint">Something left over? Tap it in the picture to remove it. For photos of someone, facing the camera with arms at their sides works best.</p>
       <button type="button" class="link" id="cut-undo" disabled>Undo last tap</button>
-      <label>Name <input id="cut-name" maxlength="60" required></label>
+      <label>Name <input id="cut-name" maxlength="60" aria-describedby="cut-name-error" placeholder="White linen shirt" required></label>
+      <p class="field-error" id="cut-name-error"></p>
       <p class="error" id="cut-error" role="alert"></p>
       <div class="actions">
         <button type="button" id="cut-cancel">Cancel</button>
         <button type="button" class="primary" id="cut-save">Add to wardrobe</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="rename-dialog" aria-labelledby="rename-title">
+    <form id="rename-form" novalidate>
+      <h2 id="rename-title">Rename piece</h2>
+      <label>Name <input id="rename-name" maxlength="60" autocomplete="off" aria-describedby="rename-error rename-hint" placeholder="White linen shirt" required></label>
+      <p class="field-error" id="rename-error"></p>
+      <p class="hint" id="rename-hint"></p>
+      <div class="actions">
+        <button type="button" id="rename-cancel">Cancel</button>
+        <button class="primary" id="rename-save">Save name</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="ask-dialog" aria-labelledby="ask-title" aria-describedby="ask-text">
+    <form method="dialog">
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <div class="actions">
+        <button value="no" autofocus>Keep it</button>
+        <button class="primary" value="yes">Delete</button>
       </div>
     </form>
   </dialog>

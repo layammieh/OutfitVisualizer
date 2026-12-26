@@ -9,8 +9,10 @@ import {
   figureSvg, garmentRect, completeFigure, DEFAULT_FIGURE, DEFAULT_FIT, TONES,
 } from './figure.js';
 import { prepareMannequin, BODY_TYPES, POSES } from './mannequin.js';
+import { playIntro } from './intro.js';
 import { FACES, BEARDS, HAIR, HAIR_COLORS, EYE_COLORS } from './looks.js';
 
+const introDone = playIntro();
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const KINDS = ['top', 'bottom'];
@@ -40,24 +42,93 @@ const emptyState = () => ({
 const garmentById = (id) => state.garments.find((g) => g.id === id) ?? null;
 
 let toastTimer;
-function toast(message) {
+function toast(message, failed = false) {
   $('toast').textContent = message;
+  $('toast').classList.toggle('failed', failed);
   $('toast').classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $('toast').classList.remove('show'), 4500);
+  toastTimer = setTimeout(() => $('toast').classList.remove('show'), failed ? 7000 : 4500);
+}
+
+// Puts a server's message in plain words.
+function explain(err) {
+  const said = err?.message ?? '';
+  if (!navigator.onLine || /failed to fetch|networkerror|load failed/i.test(said)) return 'Check your internet connection and try again.';
+  if (/invalid login credentials/i.test(said)) return 'Email or password is incorrect.';
+  if (/already (been )?registered/i.test(said)) return 'That email already has an account. Log in instead.';
+  if (/email not confirmed/i.test(said)) return 'Open the confirmation link we emailed you, then log in.';
+  if (/rate limit|too many/i.test(said)) return 'Too many tries. Wait a minute, then try again.';
+  if (err?.name === 'QuotaExceededError') return 'This browser is out of space. Delete a few pieces and try again.';
+  return said || 'Something went wrong. Please try again.';
+}
+
+/* ---------- checking what people type ---------- */
+
+// Shows a message under a field, or clears it when there is none.
+function mark(input, message) {
+  $(input.getAttribute('aria-describedby').split(' ')[0]).textContent = message;
+  if (message) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
+}
+// Takes [input, message] pairs, marks them all and goes to the first problem.
+function allGood(...checks) {
+  checks.forEach(([input, message]) => mark(input, message));
+  const wrong = checks.find(([, message]) => message);
+  wrong?.[0].focus();
+  return !wrong;
+}
+// A message goes away as soon as the person starts fixing it.
+document.addEventListener('input', ({ target }) => {
+  if (target.getAttribute('aria-invalid')) mark(target, '');
+});
+
+function emailProblem({ value, validity }) {
+  if (!value.trim()) return 'Enter your email.';
+  return validity.typeMismatch || !/@[^@\s]+\.[^@\s.]+$/.test(value.trim()) ? 'Enter a full email, like you@example.com.' : '';
+}
+function passwordProblem({ value }) {
+  if (!value) return 'Enter your password.';
+  if (mode !== 'signup') return '';
+  if (!value.trim()) return 'Use more than just spaces.';
+  return value.length < 8 ? `Use at least 8 characters. You have ${value.length}.` : '';
+}
+const nameProblem = ({ value }) => (value.trim() ? '' : 'Give it a name so you can find it later.');
+function dateProblem({ value, validity }) {
+  if (validity.badInput) return 'That date does not exist. Pick another one.';
+  if (!value) return 'Pick the day you will wear it.';
+  const year = Number(value.split('-')[0]), last = new Date().getFullYear() + 5;
+  return year < 2000 || year > last ? `Pick a year from 2000 to ${last}.` : '';
+}
+function checkPhoto(file) {
+  if (!file.size) throw new Error('That file is empty. Choose another photo.');
+  if (file.type && !file.type.startsWith('image/')) throw new Error('That is not a photo. Use a JPG, PNG or WebP image.');
+  if (file.size > 25 * 1024 * 1024) throw new Error('That photo is over 25 MB. Choose a smaller one.');
+}
+
+// Asks before deleting. Resolves to true only for the Delete button.
+function ask(title, text) {
+  const box = $('ask-dialog');
+  $('ask-title').textContent = title;
+  $('ask-text').textContent = text;
+  box.returnValue = '';
+  box.showModal();
+  return new Promise((done) => { box.onclose = () => done(box.returnValue === 'yes'); });
 }
 
 // Runs something that saves, with the button disabled and failures shown.
-async function attempt(button, what, action) {
+async function attempt(button, what, action, busy) {
+  const words = button?.textContent;
   if (button) button.disabled = true;
+  if (busy) button.textContent = busy;
   try {
     await action();
     return true;
   } catch (err) {
-    toast(`${what} ${err.message}`.trim());
+    toast(`${what} ${explain(err)}`.trim(), true);
     return false;
   } finally {
     if (button) button.disabled = false;
+    if (busy) button.textContent = words;
   }
 }
 
@@ -102,8 +173,21 @@ function setMode(next) {
   $('auth-switch').textContent = signup ? 'I already have an account' : 'Create a new account';
   $('password-hint').hidden = !signup;
   $('auth-form').password.autocomplete = signup ? 'new-password' : 'current-password';
-  $('auth-error').textContent = '';
+  authMessage('');
+  mark($('auth-form').email, '');
+  mark($('auth-form').password, '');
+  showPassword(false);
 }
+function authMessage(text, good = false) {
+  $('auth-error').textContent = text;
+  $('auth-error').classList.toggle('good', good);
+}
+function showPassword(show) {
+  $('auth-form').password.type = show ? 'text' : 'password';
+  $('password-show').textContent = show ? 'Hide' : 'Show';
+  $('password-show').setAttribute('aria-pressed', show);
+}
+$('password-show').onclick = () => showPassword($('auth-form').password.type === 'password');
 
 function showAuth() {
   $('app').hidden = true;
@@ -117,22 +201,28 @@ $('auth-switch').onclick = () => setMode(mode === 'signup' ? 'login' : 'signup')
 $('auth-form').onsubmit = async (e) => {
   e.preventDefault();
   const form = e.target;
-  $('auth-error').textContent = '';
+  authMessage('');
+  if (!allGood([form.email, emailProblem(form.email)], [form.password, passwordProblem(form.password)])) return;
+  const signup = mode === 'signup';
   $('auth-submit').disabled = true;
+  $('auth-submit').textContent = signup ? 'Creating your account…' : 'Logging in…';
   try {
     const args = [form.email.value.trim(), form.password.value];
-    const result = mode === 'signup' ? await store.signUp(...args) : await store.signIn(...args);
+    const result = signup ? await store.signUp(...args) : await store.signIn(...args);
     if (result.needsConfirmation) {
       setMode('login');
-      $('auth-error').textContent = 'Check your email for a confirmation link, then log in.';
+      authMessage('Almost done. Check your email for a confirmation link, then log in.', true);
       return;
     }
-    form.reset();
     await enter(result);
+    form.reset();
+    showPassword(false);
+    if (signup) toast('Your account is ready. Add your first piece to begin.');
   } catch (err) {
-    $('auth-error').textContent = err.message;
+    authMessage(explain(err));
   } finally {
     $('auth-submit').disabled = false;
+    $('auth-submit').textContent = mode === 'signup' ? 'Create account' : 'Log in';
   }
 };
 
@@ -143,6 +233,7 @@ $('sign-out').onclick = async () => {
   state = emptyState();
   setMode('login');
   showAuth();
+  authMessage('You are logged out.', true);
 };
 
 async function enter(user) {
@@ -183,6 +274,10 @@ function drawFigure() {
     : state.garments.length ? 'Pick a top and a bottom to try them on.' : 'Add a photo of a top or bottom to start.';
 }
 
+const editButtons = (g) => `
+  <button type="button" class="remove rename" data-rename="${g.id}" aria-label="Rename ${esc(g.name)}">Rename</button>
+  <button type="button" class="remove" data-remove="${g.id}" aria-label="Delete ${esc(g.name)}">Delete</button>`;
+
 function drawRail(kind) {
   const items = state.garments.filter((g) => g.kind === kind);
   $(`rail-${kind}`).innerHTML = items.length
@@ -192,7 +287,7 @@ function drawRail(kind) {
           ${g.url ? `<img src="${g.url}" alt="">` : '<span class="missing">Photo unavailable</span>'}
           <span>${esc(g.name)}</span>
         </button>
-        <button type="button" class="remove" data-remove="${g.id}" aria-label="Delete ${esc(g.name)}">Delete</button>
+        <div class="edit">${editButtons(g)}</div>
       </li>`).join('')
     : `<li class="empty">No ${kind}s yet.</li>`;
 }
@@ -276,7 +371,7 @@ function drawCloset() {
       <div class="card-title"><h3>${esc(g.name)}</h3><span class="badge ${g.kind === 'top' ? '' : 'grey'}">${g.kind === 'top' ? 'Top' : 'Bottom'}</span></div>
       <div class="card-actions">
         <button type="button" class="go" data-try="${g.id}" aria-label="Try on ${esc(g.name)}">Try it on ${arrow}</button>
-        <button type="button" class="remove" data-remove="${g.id}" aria-label="Delete ${esc(g.name)}">Delete</button>
+        <div class="edit">${editButtons(g)}</div>
       </div>
     </li>`).join('') || `<li class="empty">
       <p>${filters.closet === 'all' ? 'Add a photo of a top or a bottom to start your closet.' : `No ${filters.closet}s yet.`}</p>
@@ -489,12 +584,14 @@ $('app').addEventListener('click', async ({ target }) => {
     document.querySelector(`[data-wear="${wearId}"]`)?.focus();
     return;
   }
+  const renameId = target.closest('[data-rename]')?.dataset.rename;
+  if (renameId) return openRename(garmentById(renameId));
   const button = target.closest('[data-remove]');
   if (!button) return;
   const garment = garmentById(button.dataset.remove);
   const uses = state.outfits.filter((o) => o.top_id === garment.id || o.bottom_id === garment.id).length;
-  const note = uses ? ` It will disappear from ${uses} saved outfit${uses > 1 ? 's' : ''}.` : '';
-  if (!confirm(`Delete "${garment.name}"?${note}`)) return;
+  const note = uses ? ` It will also disappear from ${count(uses, 'saved outfit')}.` : '';
+  if (!await ask(`Delete “${garment.name}”?`, `You cannot undo this.${note}`)) return;
   await attempt(button, 'It was not deleted.', async () => {
     clearTimeout(pending.get(garment.id)?.timer);
     pending.delete(garment.id);
@@ -506,8 +603,46 @@ $('app').addEventListener('click', async ({ target }) => {
     if (state.worn[garment.kind] === garment.id) putOn(garment.kind, null);
     if (garment.url) URL.revokeObjectURL(garment.url);
     renderAll();
+    toast(`“${garment.name}” was deleted.`);
   });
 });
+
+/* ---------- renaming a piece ---------- */
+
+let renaming = null;
+function openRename(garment) {
+  renaming = garment;
+  const input = $('rename-name');
+  $('rename-title').textContent = garment.kind === 'top' ? 'Rename top' : 'Rename bottom';
+  input.value = garment.name;
+  mark(input, '');
+  countLetters();
+  $('rename-dialog').showModal();
+  input.select();
+}
+const countLetters = () => { $('rename-hint').textContent = `${$('rename-name').value.length} of 60 characters`; };
+$('rename-name').oninput = countLetters;
+$('rename-cancel').onclick = () => $('rename-dialog').close();
+$('rename-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const input = $('rename-name'), garment = renaming;
+  if ($('rename-save').disabled || !allGood([input, nameProblem(input)])) return;
+  const name = input.value.trim().replace(/\s+/g, ' ');
+  if (name === garment.name) return $('rename-dialog').close();
+  $('rename-save').disabled = true;
+  try {
+    await store.renameGarment(garment.id, name);
+    garment.name = name;
+    renderAll();
+    $('rename-dialog').close();
+    document.querySelector(`.view:not([hidden]) [data-rename="${garment.id}"]`)?.focus();
+    toast(`Renamed to “${name}”.`);
+  } catch (err) {
+    mark(input, `The name was not saved. ${explain(err)}`);
+  } finally {
+    $('rename-save').disabled = false;
+  }
+};
 
 /* ---------- outfits ---------- */
 
@@ -515,7 +650,10 @@ $('save-form').onsubmit = async (e) => {
   e.preventDefault();
   const form = e.target;
   const { worn, fit, tucked } = state;
-  if (!worn.top && !worn.bottom) return toast('Put on a top or a bottom first.');
+  if (!worn.top && !worn.bottom) {
+    return toast(state.garments.length ? 'Put on a top or a bottom first, then save.' : 'Add a top or a bottom first, then save.', true);
+  }
+  if (!allGood([form.date, dateProblem(form.date)])) return;
   await attempt(form.querySelector('button'), 'Your outfit was not saved.', async () => {
     const saved = await store.addOutfit({
       worn_on: form.date.value,
@@ -527,8 +665,8 @@ $('save-form').onsubmit = async (e) => {
     state.outfits = [saved, ...state.outfits].sort((a, b) => b.worn_on.localeCompare(a.worn_on));
     form.name.value = '';
     drawHistory();
-    toast(`Outfit saved for ${niceDate(saved.worn_on).replace('Today', 'today')}.`);
-  });
+    toast(`Outfit saved for ${niceDate(saved.worn_on).replace('Today', 'today')}. Find it in your lookbook on Home.`);
+  }, 'Saving…');
 };
 
 $('history').onclick = async ({ target }) => {
@@ -539,11 +677,12 @@ $('history').onclick = async ({ target }) => {
     return;
   }
   const button = target.closest('[data-forget]');
-  if (!button || !confirm('Delete this outfit from your history?')) return;
+  if (!button || !await ask('Delete this outfit?', 'It will leave your lookbook. Your clothes stay in your closet.')) return;
   await attempt(button, 'It was not deleted.', async () => {
     await store.deleteOutfit(button.dataset.forget);
     state.outfits = state.outfits.filter((o) => o.id !== button.dataset.forget);
     drawHistory();
+    toast('The outfit was deleted.');
   });
 };
 
@@ -616,7 +755,7 @@ async function redrawFigure() {
       drawFigure();
     }
   } catch (err) {
-    toast(`The mannequin was not updated. ${err.message}`);
+    toast(`The mannequin was not updated. ${explain(err)}`, true);
   } finally {
     redrawing = false;
   }
@@ -645,14 +784,17 @@ $('figure-controls').oninput = ({ target }) => {
 $('figure-controls').onchange = async ({ target }) => {
   if (target.id !== 'face-file' || !target.files[0]) return;
   await attempt(null, 'The photo was not added.', async () => {
+    checkPhoto(target.files[0]);
     changeFigure({ face: await facePhoto(target.files[0]), faceZoom: 1, faceX: 0, faceY: 0 });
     buildFigureControls();
+    toast('Your face photo was added.');
   });
 };
 $('figure-controls').onclick = ({ target }) => {
   if (target.id !== 'face-remove') return;
   changeFigure({ face: null });
   buildFigureControls();
+  toast('Your face photo was removed.');
 };
 /* ---------- adding a garment ---------- */
 
@@ -722,12 +864,14 @@ document.querySelectorAll('[data-add]').forEach((input) => {
     input.value = '';
     $('add-dialog').close();
     if (!file) return;
-    await attempt(null, '', async () => {
+    await attempt(null, 'The photo was not added.', async () => {
+      checkPhoto(file);
       cut = { kind, photo: await loadPhoto(file), taps: [] };
       $('cut-title').textContent = `Add ${kind}`;
       cutMode('flat');
       $('cut-name').value = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().slice(0, 60);
       $('cut-error').textContent = '';
+      mark($('cut-name'), '');
       drawCut();
       $('cut-dialog').showModal();
       detect(false);
@@ -752,11 +896,9 @@ $('cut-cancel').onclick = () => $('cut-dialog').close();
 $('cut-dialog').onclose = () => { if (!$('cut-dialog').open) cut = null; };
 $('cut-form').onsubmit = (e) => { e.preventDefault(); $('cut-save').click(); };
 $('cut-save').onclick = async () => {
-  if (!$('cut-name').value.trim()) {
-    $('cut-error').textContent = 'Give it a name so you can find it later.';
-    return $('cut-name').focus();
-  }
+  if (!allGood([$('cut-name'), nameProblem($('cut-name'))])) return;
   $('cut-save').disabled = true;
+  $('cut-save').textContent = 'Adding…';
   $('cut-error').textContent = '';
   try {
     const { kind, mode, clothes } = cut;
@@ -773,9 +915,11 @@ $('cut-save').onclick = async () => {
     drawClothes();
     $('cut-dialog').close();
     go('builder');
+    toast(`“${garment.name}” was added to your ${kind}s.`);
   } catch (err) {
-    $('cut-error').textContent = err.message;
+    $('cut-error').textContent = explain(err);
   } finally {
+    $('cut-save').textContent = 'Add to wardrobe';
     $('cut-save').disabled = Boolean(cut && !cut.result);
   }
 };
@@ -791,5 +935,6 @@ try {
   else showAuth();
 } catch (err) {
   showAuth();
-  $('auth-error').textContent = `Your wardrobe could not be loaded. Reload the page to try again. ${err.message}`;
+  authMessage(`Your wardrobe could not be loaded. Reload the page to try again. ${explain(err)}`);
 }
+introDone();
