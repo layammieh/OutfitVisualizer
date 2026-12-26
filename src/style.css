@@ -209,13 +209,20 @@ html:has(#app:not([hidden])) { overflow-y: scroll; }
 
 .layout { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; }
 /* Sized so the save button below the mannequin fits on the screen too. */
-.stage { --mirror: clamp(340px, 100dvh - 27rem, 720px); display: grid; gap: .9rem; position: sticky; top: calc(42px + 3.5rem); }
+.stage { --mirror: clamp(340px, 100dvh - 27rem, 720px); display: grid; gap: .9rem; }
 .stage .hint { text-align: center; }
 .mirror {
   height: var(--mirror); display: grid; place-items: center; border-radius: 10px;
   background: radial-gradient(75% 19% at 50% 100%, var(--mid) 99%, transparent) var(--rose); /* a round stage */
 }
 .mirror svg { height: calc(var(--mirror) - 12px); max-width: 100%; overflow: visible; }
+.mirror-box { position: relative; }
+/* The buttons on the mannequin's picture that open the settings beside it. */
+.tools { position: absolute; z-index: 1; top: .8rem; right: .8rem; display: flex; gap: .5rem; }
+.tools button { min-height: 50px; padding: 0 .9rem; }
+.stage .tools button:not(.link) { background: var(--card); }
+.stage .tools button:is(:hover, [aria-expanded=true]):not(.link) { background: var(--pink); color: #fff; }
+.tools .icon { width: 35px; height: 28px; }
 .resize { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: center; }
 .resize button { min-height: 38px; padding: .35rem .95rem; font-size: .84rem; }
 .resize span { font-weight: 700; overflow-wrap: anywhere; }
@@ -228,20 +235,23 @@ html:has(#app:not([hidden])) { overflow-y: scroll; }
 #mirror :is(.front, .head) { pointer-events: none; }
 .mirror .garment { cursor: grab; touch-action: none; }
 #save-form { display: flex; flex-wrap: wrap; gap: .7rem; align-items: end; padding-top: .9rem; border-top: 1px solid var(--rule); }
+#fit-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1.5rem; }
+#fit-controls > .check { grid-column: 1 / -1; }
 #save-form .grow { flex: 1 1 140px; }
 
-.rail-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .8rem; }
-.rail { display: flex; gap: .8rem; overflow-x: auto; padding: 4px 4px .8rem; margin: 0 -4px 1.2rem; }
-.rail li { flex: 0 0 9rem; display: grid; justify-items: center; }
+.rail-head { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; align-items: center; margin-bottom: .8rem; }
+.tabs { display: flex; gap: .4rem; }
+.tabs button { padding: .45rem 1.1rem; font: 600 1.25rem/1.3 var(--title); }
+.wardrobe .tabs button[aria-selected=true] { background: var(--pink); color: #fff; }
+.rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8rem), 1fr)); gap: 1rem .8rem; }
+.rail li { min-width: 0; display: grid; align-content: start; justify-items: center; }
 .rail .hanger { width: 100%; flex-direction: column; gap: .4rem; padding: .6rem; border-radius: 10px; background: var(--field); white-space: normal; font-size: .84rem; line-height: 1.25; overflow-wrap: anywhere; }
 .hanger[aria-pressed=true] { background: var(--rose); box-shadow: 0 0 0 2px var(--pink); }
 .hanger img { width: 100%; height: 8rem; padding: 6px; object-fit: contain; border-radius: 6px; background: var(--shade); }
 .missing { height: 8rem; display: grid; place-items: center; text-align: center; font-size: .8rem; }
-.rail li.empty { flex: 1; justify-items: start; padding: .4rem 0; }
+.rail li.empty { justify-items: start; padding: .4rem 0; }
 
-details { border-top: 1px solid var(--rule); }
-summary { padding: .9rem 0; font: 600 1.25rem/1.3 var(--title); cursor: pointer; }
-details > div { display: grid; gap: .8rem; padding-bottom: 1.2rem; }
+.side > :last-child { display: grid; gap: .8rem; padding-bottom: 1.2rem; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: .5rem; justify-items: start; }
 fieldset label, #figure-controls section > label { width: 100%; }
 legend { font-weight: 600; padding: 0 0 .4rem; font-size: .9rem; }
@@ -306,11 +316,19 @@ dialog form > label { width: 100%; }
   .auth-panel .link { margin-top: .6rem; }
   .auth-panel > .hint { margin-top: .6rem; padding-top: .9rem; }
 }
+/* The box beside the mannequin is always as tall as the mannequin's own:
+   "contain" keeps its contents from stretching it, so they scroll inside. */
+@media (min-width: 761px) {
+  .layout { align-items: stretch; }
+  .side { display: flex; flex-direction: column; contain: size; }
+  .side > :last-child { flex: 1; min-height: 0; align-content: start; overflow-y: auto; margin-right: -.8rem; padding: 3px .8rem 3px 3px; }
+}
 @media (max-width: 940px) {
   .hero, .recent { grid-template-columns: 1fr; }
   .hero-side { order: -1; }
   .bar nav { order: 1; width: 100%; }
   .bar-end { margin-left: auto; }
+  .tools { flex-direction: column; }
   nav a { flex: 1; }
 }
 @media (max-width: 760px) {
@@ -328,7 +346,9 @@ dialog form > label { width: 100%; }
   /* The mannequin stays on screen while you scroll through the controls. */
   .layout { display: flex; flex-direction: column; align-items: stretch; gap: .9rem; }
   .stage { display: contents; }
-  .mirror { position: sticky; top: 0; z-index: 5; height: 46dvh; box-shadow: 0 6px 12px -8px rgb(36 24 28 / .35); }
+  .mirror-box { position: sticky; top: 0; z-index: 5; }
+  .side { scroll-margin-top: calc(46dvh + .9rem); }
+  .mirror { height: 46dvh; box-shadow: 0 6px 12px -8px rgb(36 24 28 / .35); }
   .mirror svg { height: calc(46dvh - 10px); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

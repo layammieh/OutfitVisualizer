@@ -43,6 +43,8 @@
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M10 5l1.7 4.3L16 11l-4.3 1.7L10 17l-1.7-4.3L4 11l4.3-1.7zM18 3v4M16 5h4M18 16v4M16 18h4"/></symbol>
     <symbol id="i-closet" viewBox="0 0 24 24"><path d="M9.5 7a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.7-.9 1.4v.8L3.4 17c-.9.6-.5 2 .6 2h16c1.1 0 1.5-1.4.6-2L12 11.5"/></symbol>
     <symbol id="i-builder" viewBox="0 0 24 24"><path d="M9 4L4 6.5 5.5 11 8 10.2V20h8v-9.8l2.5.8L20 6.5 15 4a3 3 0 0 1-6 0z"/></symbol>
+    <symbol id="i-mannequin" viewBox="0 0 30 24"><path fill="currentColor" stroke="none" d="M7.2.8h3.6v3.1c0 .8.6 1.2 1.6 1.5 2.4.7 3.6 1.8 3.4 3.6-.2 2-2.300 3-2.300 4.700 0 1.500 2 2.400 2 5.100H2.500c0-2.700 2-3.600 2-5.100 0-1.700-2.100-2.700-2.300-4.700-.2-1.800 1-2.900 3.400-3.600 1-.3 1.600-.7 1.600-1.500z"/><path d="M9 18.800v4M5.500 22.800h7M21 2v4.500M21 11.500V22M27 2v10.500M27 17.500V22"/><circle cx="21" cy="9" r="2.200"/><circle cx="27" cy="15" r="2.200"/></symbol>
+    <symbol id="i-fit" viewBox="0 0 30 24"><path fill="currentColor" stroke="none" d="M8 1 2 4l1.800 4.800 2.700-.9V17h11V7.900l2.700.9L22 4l-6-3a4 4 0 0 1-8 0z"/><path d="M6.500 21.300h11M8.500 19.300l-2 2 2 2M15.500 19.300l2 2-2 2M26.500 2v15M24.500 4l2-2 2 2M24.500 15l2 2 2-2"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
   </svg>
@@ -160,7 +162,13 @@
       <h1 class="unseen">Outfit Builder</h1>
       <div class="layout">
         <section class="stage panel" aria-label="Your figure">
-          <div class="mirror" id="mirror"></div>
+          <div class="mirror-box">
+            <div class="mirror" id="mirror"></div>
+            <div class="tools">
+              <button type="button" data-panel="fit" title="Adjust the fit" aria-label="Adjust the fit" aria-expanded="false" aria-controls="fit-panel"><svg class="icon" aria-hidden="true"><use href="#i-fit"/></svg></button>
+              <button type="button" data-panel="figure" title="Change the mannequin" aria-label="Change the mannequin" aria-expanded="false" aria-controls="figure-panel"><svg class="icon" aria-hidden="true"><use href="#i-mannequin"/></svg></button>
+            </div>
+          </div>
           <p class="hint" id="stage-hint"></p>
           <div class="resize" id="resize" role="group" aria-label="Adjust this piece" hidden>
             <span id="resize-name"></span>
@@ -181,20 +189,29 @@
           </form>
         </section>
 
-        <section class="wardrobe panel" aria-label="Your clothes">
-          <div class="rail-head"><h2 class="small">Tops</h2><label class="button chip">Add top<input class="file" type="file" accept="image/*" data-add="top"></label></div>
-          <ul class="rail" id="rail-top"></ul>
-          <div class="rail-head"><h2 class="small">Bottoms</h2><label class="button chip">Add bottom<input class="file" type="file" accept="image/*" data-add="bottom"></label></div>
-          <ul class="rail" id="rail-bottom"></ul>
+        <section class="wardrobe panel side" id="clothes-panel" aria-label="Your clothes">
+          <div class="rail-head">
+            <div class="tabs" role="tablist" aria-label="Your clothes">
+              <button type="button" role="tab" id="tab-top" data-tab="top" aria-controls="tab-top-panel" aria-selected="true">Tops</button>
+              <button type="button" role="tab" id="tab-bottom" data-tab="bottom" aria-controls="tab-bottom-panel" aria-selected="false" tabindex="-1">Bottoms</button>
+            </div>
+            <label class="button chip" id="add-top">Add top<input class="file" type="file" accept="image/*" data-add="top"></label>
+            <label class="button chip" id="add-bottom" hidden>Add bottom<input class="file" type="file" accept="image/*" data-add="bottom"></label>
+          </div>
+          <div>
+            <div role="tabpanel" id="tab-top-panel" aria-labelledby="tab-top"><ul class="rail" id="rail-top"></ul></div>
+            <div role="tabpanel" id="tab-bottom-panel" aria-labelledby="tab-bottom" hidden><ul class="rail" id="rail-bottom"></ul></div>
+          </div>
+        </section>
 
-          <details id="fit-panel">
-            <summary>Adjust the fit</summary>
-            <div id="fit-controls"></div>
-          </details>
-          <details id="figure-panel">
-            <summary>Change the mannequin</summary>
-            <div id="figure-controls"></div>
-          </details>
+        <section class="wardrobe panel side" id="fit-panel" aria-labelledby="fit-title" hidden>
+          <div class="rail-head"><h2 class="small" id="fit-title" tabindex="-1">Adjust the fit</h2><button type="button" class="primary" data-panel-done>Done</button></div>
+          <div id="fit-controls"></div>
+        </section>
+
+        <section class="wardrobe panel side" id="figure-panel" aria-labelledby="figure-title" hidden>
+          <div class="rail-head"><h2 class="small" id="figure-title" tabindex="-1">Change the mannequin</h2><button type="button" class="primary" data-panel-done>Done</button></div>
+          <div id="figure-controls"></div>
         </section>
       </div>
     </main>

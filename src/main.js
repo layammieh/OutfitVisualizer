@@ -157,6 +157,7 @@ function showView() {
     if (link.hash === `#${name}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  showPanel(null);
   if (!$('app').hidden) document.title = `${VIEWS[name]} | Melommy Wardrobe`;
   scrollTo(0, 0);
 }
@@ -267,6 +268,7 @@ async function enter(user) {
   $('app').hidden = false;
   showView();
   buildFigureControls();
+  showTab('top');
   const planned = outfits.find((o) => o.worn_on === today());
   if (planned) wear(planned);
   else renderAll();
@@ -316,6 +318,25 @@ function drawRail(kind) {
         <div class="edit">${editButtons(g)}</div>
       </li>`).join('')
     : `<li class="empty">No ${kind}s yet.</li>`;
+}
+
+// Tops and bottoms share one box, one tab each.
+function showTab(kind) {
+  for (const k of KINDS) {
+    const on = k === kind;
+    $(`tab-${k}`).setAttribute('aria-selected', on);
+    $(`tab-${k}`).tabIndex = on ? 0 : -1;
+    $(`tab-${k}-panel`).hidden = $(`add-${k}`).hidden = !on;
+  }
+}
+for (const kind of KINDS) {
+  $(`tab-${kind}`).onclick = () => showTab(kind);
+  $(`tab-${kind}`).onkeydown = ({ key }) => {
+    if (key !== 'ArrowLeft' && key !== 'ArrowRight') return;
+    const other = kind === 'top' ? 'bottom' : 'top';
+    showTab(other);
+    $(`tab-${other}`).focus();
+  };
 }
 
 const SCALE = [0.4, 2.5]; // smallest and largest a piece can be made
@@ -602,6 +623,7 @@ $('app').addEventListener('click', async ({ target }) => {
     const garment = garmentById(tryId);
     putOn(garment.kind, garment);
     state.selected = garment.kind;
+    showTab(garment.kind);
     drawClothes();
     return go('builder');
   }
@@ -723,6 +745,35 @@ const UNITS = {
   height: (cm) => `${cm} cm (${inFeet(cm)})`,
   weight: (kg) => `${kg} kg (${Math.round(kg * 2.2046)} lb)`,
 };
+
+// The fit and mannequin settings take the place of the clothes, so the
+// mannequin stays in view while it changes. `name` is 'fit', 'figure' or null.
+let panel = null;
+function showPanel(name) {
+  panel = name;
+  $('clothes-panel').hidden = Boolean(name);
+  for (const button of document.querySelectorAll('[data-panel]')) {
+    const open = button.dataset.panel === name;
+    button.setAttribute('aria-expanded', open);
+    $(`${button.dataset.panel}-panel`).hidden = !open;
+  }
+}
+for (const button of document.querySelectorAll('[data-panel]')) {
+  button.onclick = () => {
+    const name = button.dataset.panel;
+    showPanel(panel === name ? null : name);
+    if (!panel) return;
+    $(`${name}-title`).focus({ preventScroll: true });
+    if (matchMedia('(max-width: 760px)').matches) $(`${name}-panel`).scrollIntoView();
+  };
+}
+for (const done of document.querySelectorAll('[data-panel-done]')) {
+  done.onclick = () => {
+    const button = document.querySelector(`[data-panel=${panel}]`);
+    showPanel(null);
+    button.focus({ preventScroll: true });
+  };
+}
 
 function buildFigureControls() {
   const f = state.figure;
@@ -952,6 +1003,7 @@ $('cut-save').onclick = async () => {
     state.garments.unshift(garment);
     putOn(kind, garment);
     state.selected = kind;
+    showTab(kind);
     drawClothes();
     $('cut-dialog').close();
     go('builder');
