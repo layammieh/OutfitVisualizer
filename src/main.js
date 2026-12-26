@@ -236,6 +236,22 @@ $('sign-out').onclick = async () => {
   authMessage('You are logged out.', true);
 };
 
+function openProfile(open) {
+  $('profile-menu').hidden = !open;
+  $('profile-button').setAttribute('aria-expanded', open);
+  if (open) $('profile-counts').textContent = `${count(state.garments.length, 'piece')} and ${count(state.outfits.length, 'saved outfit')}`;
+}
+$('profile-button').onclick = () => openProfile($('profile-menu').hidden);
+document.addEventListener('pointerdown', ({ target }) => { if (!$('profile').contains(target)) openProfile(false); });
+$('profile').addEventListener('focusout', ({ relatedTarget }) => {
+  if (relatedTarget && !$('profile').contains(relatedTarget)) openProfile(false);
+});
+$('profile').addEventListener('keydown', ({ key }) => {
+  if (key !== 'Escape' || $('profile-menu').hidden) return;
+  openProfile(false);
+  $('profile-button').focus();
+});
+
 async function enter(user) {
   const [garments, outfits, figure] = await Promise.all([
     store.listGarments(), store.listOutfits(), store.getFigure(),
@@ -243,6 +259,8 @@ async function enter(user) {
   state = { ...emptyState(), garments, outfits, figure: completeFigure(figure) };
   await prepareMannequin(state.figure);
   $('who').textContent = user.email;
+  $('profile-button').textContent = user.email[0].toUpperCase();
+  openProfile(false);
   $('save-form').reset();
   $('save-form').date.value = today();
   $('auth').hidden = true;
@@ -256,6 +274,9 @@ async function enter(user) {
 
 /* ---------- rendering ---------- */
 
+// "Tucked" means the bottom is drawn over the top. It is saved with the outfit.
+const inFront = (kind) => (kind === 'bottom') === Boolean(state.tucked);
+
 function drawFigure() {
   const top = garmentById(state.worn.top);
   const bottom = garmentById(state.worn.bottom);
@@ -263,6 +284,11 @@ function drawFigure() {
   const { selected } = state;
   $('resize').hidden = !selected;
   if (selected) $('resize-name').textContent = garmentById(state.worn[selected]).name;
+  // Front and back only mean something when there are two pieces.
+  for (const button of $('resize').querySelectorAll('[data-layer]')) {
+    button.hidden = !(top && bottom);
+    button.disabled = (button.dataset.layer === 'front') === inFront(selected);
+  }
   const wearing = [top, bottom].filter(Boolean).map((g) => g.name).join(' with ');
   $('mirror').innerHTML = figureSvg({
     figure: state.figure, top, bottom,
@@ -557,6 +583,13 @@ $('mirror').onpointerup = $('mirror').onpointercancel = () => {
 $('resize').onclick = ({ target }) => {
   const kind = state.selected;
   if (target.id === 'resize-done') return select(null);
+  if (target.dataset.layer) {
+    state.tucked = (kind === 'bottom') === (target.dataset.layer === 'front');
+    drawFigure();
+    drawFitControls();
+    // The button just used is now off, so the keyboard moves to the other one.
+    return $('resize').querySelector('[data-layer]:enabled').focus();
+  }
   const fit = state.fit[kind];
   if (target.dataset.scale) changeFit(kind, resized(kind, fit, scaledFit(fit, Number(target.dataset.scale))));
   else if (target.dataset.turn) changeFit(kind, { r: angleOf(fit.r + Number(target.dataset.turn)) });
@@ -817,15 +850,23 @@ function drawCut() {
   canvas.getContext('2d').putImageData(cut.result ?? cut.photo, 0, 0);
   $('cut-undo').disabled = !cut.taps.length;
   $('cut-save').disabled = !cut.result;
+  const loading = cut.mode === 'worn' && Boolean(cut.looking);
+  $('cut-loading').hidden = !loading;
+  $('cut-photo').setAttribute('aria-busy', loading);
 }
 
 // Looks for a person. `chosen` is true when the person picked "Someone wearing them".
 async function detect(chosen) {
   const mine = cut;
+  mine.chosen ||= chosen;
+  if (mine.looking) return; // already on it
+  mine.looking = true;
+  drawCut();
   const stillHere = () => cut === mine;
   $('cut-status').textContent = 'Looking for the clothes. The first time takes longer while the detector downloads (about 30 MB).';
   try {
     const clothes = await findClothes(mine.photo, mine.kind);
+    mine.looking = false;
     if (!stillHere()) return;
     mine.clothes = clothes;
     const word = mine.kind === 'top' ? 'top' : 'bottom';
@@ -833,9 +874,10 @@ async function detect(chosen) {
     $('cut-status').textContent = mine.mode === 'worn' && !clothes.hasGarment
       ? `No ${word} was found on a person in this photo. Try a clearer photo.` : '';
   } catch {
+    mine.looking = false;
     if (!stillHere()) return;
     if (mine.mode === 'worn') cutMode('flat');
-    $('cut-status').textContent = chosen || !mine.touched
+    $('cut-status').textContent = mine.chosen || !mine.touched
       ? 'The clothes detector could not load, so only the background is removed. Check your connection, then choose "Someone wearing them" to try again.' : '';
   }
   drawCut();
@@ -868,6 +910,7 @@ document.querySelectorAll('[data-add]').forEach((input) => {
       checkPhoto(file);
       cut = { kind, photo: await loadPhoto(file), taps: [] };
       $('cut-title').textContent = `Add ${kind}`;
+      $('cut-loading-text').textContent = `Finding the ${kind}…`;
       cutMode('flat');
       $('cut-name').value = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().slice(0, 60);
       $('cut-error').textContent = '';

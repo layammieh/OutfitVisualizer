@@ -117,8 +117,18 @@ input[aria-invalid=true]:not([type=range], [type=radio], [type=checkbox], [type=
 .auth-panel .link { justify-self: center; margin-top: 1.1rem; min-height: 44px; }
 .auth-panel > .hint { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #eee3e8; text-align: center; font-size: .82rem; }
 header .brand { color: #fff; }
-header .brand small, footer { color: var(--on-gray); }
-:is(header, footer) :focus-visible { outline-color: #fff; }
+header .brand small { color: var(--on-gray); }
+header .bar :focus-visible { outline-color: #fff; }
+.bar-end { display: flex; align-items: center; gap: .8rem; }
+.profile { position: relative; }
+.avatar { width: 42px; padding: 0; border-radius: 50%; background: var(--rose); font: 700 1.25rem/1 var(--title); }
+.avatar:hover, .avatar[aria-expanded=true] { background: #fff; }
+.profile-menu { position: absolute; z-index: 30; right: 0; top: calc(100% + .6rem); width: 270px; max-width: calc(100vw - 2 * var(--edge)); display: grid; gap: .25rem; padding: 1.1rem; border-radius: 16px; background: var(--card); box-shadow: 0 10px 30px rgb(36 24 28 / .25); }
+.profile-menu b { font: 600 1.25rem/1.3 var(--title); }
+.profile-menu p { overflow-wrap: anywhere; font-size: .9rem; }
+.profile-menu button { margin-top: .8rem; background: var(--pale); }
+.profile-menu button:hover { background: var(--rose); }
+.profile-menu button:focus-visible { outline-color: var(--pink); }
 
 .bar { padding: 1rem var(--side); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; }
 header { position: sticky; top: 0; z-index: 30; background: var(--gray); }
@@ -132,9 +142,6 @@ html:has(#app:not([hidden])) { overflow-y: scroll; }
 .view { flex: 1; width: 100%; padding: 2.25rem var(--side) 3rem; display: grid; gap: 3rem; align-content: start; }
 .view > * { min-width: 0; }
 #view-builder { gap: 1.5rem; }
-footer { background: var(--gray); font-size: .8rem; }
-footer .link { color: var(--rose); }
-footer p { min-width: 0; overflow-wrap: anywhere; }
 
 .hero { display: grid; grid-template-columns: 1fr 1.1fr; gap: clamp(2rem, 4vw, 4.5rem); align-items: center; background: var(--rose); }
 /* The pink section runs edge to edge; --side keeps its text and the rest of the page in line with the logo. */
@@ -265,8 +272,12 @@ dialog h2 { font-size: 1.6rem; overflow-wrap: anywhere; }
 #add-dialog p { margin: .3rem 0 1.1rem; color: var(--soft); }
 dialog form { display: grid; gap: .8rem; justify-items: start; }
 dialog form > label { width: 100%; }
+.cut-photo { position: relative; justify-self: center; display: grid; justify-items: center; min-width: min(100%, 13rem); min-height: 6rem; }
+.cut-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; border-radius: 10px; background: rgb(255 255 255 / .8); font-weight: 600; }
+.spinner { width: 44px; height: 44px; border: 5px solid var(--rose); border-top-color: var(--pink); border-radius: 50%; animation: spin .9s linear infinite; }
+@keyframes spin { to { rotate: 1turn; } }
 #cut-canvas {
-  justify-self: center; max-width: 100%; max-height: 42dvh; border-radius: 10px; cursor: crosshair;
+  max-width: 100%; max-height: 42dvh; border-radius: 10px; cursor: crosshair;
   background: repeating-conic-gradient(var(--rule) 0 25%, #fff 0 50%) 0 0 / 20px 20px;
 }
 .choice { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
@@ -298,12 +309,15 @@ dialog form > label { width: 100%; }
   .hero, .recent { grid-template-columns: 1fr; }
   .hero-side { order: -1; }
   .bar nav { order: 1; width: 100%; }
+  .bar-end { margin-left: auto; }
   nav a { flex: 1; }
 }
 @media (max-width: 760px) {
   header { position: static; }
   .wide { display: none; }
-  .bar { padding-block: .8rem; }
+  .bar { padding-block: .8rem; column-gap: .6rem; }
+  .bar-end { gap: .6rem; }
+  .bar-end .primary { padding-inline: .8rem; }
   .view { padding-block: 1.25rem 2rem; gap: 2rem; }
   #auth { grid-template-columns: 1fr; align-content: start; }
   .auth-picture { position: static; height: auto; }

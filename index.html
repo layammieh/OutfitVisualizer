@@ -82,7 +82,18 @@
           <a href="#builder"><svg class="icon"><use href="#i-builder"/></svg><span><span class="wide">Outfit </span>Builder</span></a>
           <a href="#closet"><svg class="icon"><use href="#i-closet"/></svg><span>Closet<span class="wide"> Gallery</span></span></a>
         </nav>
-        <button type="button" class="primary" data-open-add><svg class="icon"><use href="#i-plus"/></svg>Add piece</button>
+        <div class="bar-end">
+          <button type="button" class="primary" data-open-add><svg class="icon"><use href="#i-plus"/></svg>Add piece</button>
+          <div class="profile" id="profile">
+            <button type="button" class="avatar" id="profile-button" aria-label="Your profile" aria-expanded="false" aria-controls="profile-menu"></button>
+            <div class="profile-menu" id="profile-menu" hidden>
+              <b>Your profile</b>
+              <p id="who"></p>
+              <p class="hint" id="profile-counts"></p>
+              <button type="button" id="sign-out">Log out</button>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -151,12 +162,14 @@
         <section class="stage panel" aria-label="Your figure">
           <div class="mirror" id="mirror"></div>
           <p class="hint" id="stage-hint"></p>
-          <div class="resize" id="resize" role="group" aria-label="Resize and rotate" hidden>
+          <div class="resize" id="resize" role="group" aria-label="Adjust this piece" hidden>
             <span id="resize-name"></span>
             <button type="button" data-scale="0.95">Smaller</button>
             <button type="button" data-scale="1.05">Bigger</button>
             <button type="button" data-turn="-1">Tilt left</button>
             <button type="button" data-turn="1">Tilt right</button>
+            <button type="button" data-layer="front">Bring to front</button>
+            <button type="button" data-layer="back">Send to back</button>
             <button type="button" id="resize-reset">Reset</button>
             <button type="button" class="primary" id="resize-done">Done</button>
           </div>
@@ -186,12 +199,6 @@
       </div>
     </main>
 
-    <footer>
-      <div class="bar">
-        <p>Melommy Wardrobe. Signed in as <span id="who"></span></p>
-        <button id="sign-out" type="button" class="link">Log out</button>
-      </div>
-    </footer>
   </div>
 
   <dialog id="add-dialog" aria-labelledby="add-title">
@@ -206,7 +213,10 @@
   <dialog id="cut-dialog" aria-labelledby="cut-title">
     <form method="dialog" id="cut-form" novalidate>
       <h2 id="cut-title">Add top</h2>
-      <canvas id="cut-canvas"></canvas>
+      <div class="cut-photo" id="cut-photo">
+        <canvas id="cut-canvas"></canvas>
+        <p class="cut-loading" id="cut-loading" hidden><span class="spinner"></span><span id="cut-loading-text"></span></p>
+      </div>
       <p id="cut-status" role="status"></p>
       <fieldset class="choice">
         <legend>What is in the photo?</legend>
